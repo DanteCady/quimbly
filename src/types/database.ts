@@ -1,0 +1,172 @@
+export type PlanId = "starter" | "pro" | "creator" | "agency";
+
+export type ChatbotStatus = "draft" | "live";
+export type ChatbotGoal =
+  | "support"
+  | "sales"
+  | "lead_capture"
+  | "faq"
+  | "booking_help"
+  | "other";
+export type BotTone =
+  | "friendly"
+  | "professional"
+  | "concise"
+  | "helpful"
+  | "sales_focused";
+export type WidgetPosition = "bottom-right" | "bottom-left";
+export type TemplateVisibility = "private" | "shareable" | "licensable";
+export type LicenseStatus = "pending" | "active" | "canceled";
+export type MessageRole = "user" | "assistant" | "system";
+
+export interface Profile {
+  id: string;
+  email: string;
+  full_name: string | null;
+  company_name: string | null;
+  plan: PlanId;
+  stripe_customer_id: string | null;
+  onboarding_completed: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Chatbot {
+  id: string;
+  user_id: string;
+  source_template_id: string | null;
+  client_workspace_id: string | null;
+  name: string;
+  business_name: string;
+  website_url: string | null;
+  business_description: string | null;
+  goal: ChatbotGoal;
+  welcome_message: string;
+  placeholder_text: string;
+  primary_color: string;
+  avatar_text: string;
+  position: WidgetPosition;
+  tone: BotTone;
+  fallback_message: string;
+  lead_capture_enabled: boolean;
+  lead_capture_prompt: string | null;
+  escalation_email: string | null;
+  status: ChatbotStatus;
+  is_template_based: boolean;
+  allowed_domains: string[] | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ChatbotKnowledgeItem {
+  id: string;
+  chatbot_id: string;
+  user_id: string;
+  title: string;
+  content: string;
+  source_type: "manual" | "website" | "import";
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ChatbotFaqItem {
+  id: string;
+  chatbot_id: string;
+  user_id: string;
+  question: string;
+  answer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Conversation {
+  id: string;
+  chatbot_id: string;
+  user_id: string;
+  visitor_id: string;
+  source: "widget" | "preview" | "demo";
+  metadata: Record<string, unknown> | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Message {
+  id: string;
+  conversation_id: string;
+  chatbot_id: string;
+  role: MessageRole;
+  content: string;
+  token_count: number | null;
+  is_fallback: boolean;
+  created_at: string;
+}
+
+export interface Lead {
+  id: string;
+  chatbot_id: string;
+  user_id: string;
+  conversation_id: string | null;
+  name: string;
+  email: string;
+  phone: string | null;
+  message: string | null;
+  source: string;
+  created_at: string;
+}
+
+export interface BotTemplate {
+  id: string;
+  owner_user_id: string;
+  name: string;
+  description: string | null;
+  niche: string | null;
+  status: "draft" | "published";
+  visibility: TemplateVisibility;
+  base_prompt: string | null;
+  default_welcome_message: string;
+  default_placeholder_text: string;
+  default_tone: BotTone;
+  default_fallback_message: string;
+  default_primary_color: string;
+  licensing_enabled: boolean;
+  price_monthly: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BotTemplateLicense {
+  id: string;
+  template_id: string;
+  owner_user_id: string;
+  licensee_user_id: string | null;
+  client_workspace_id: string | null;
+  status: LicenseStatus;
+  license_type: string;
+  monthly_price: number | null;
+  stripe_subscription_id: string | null;
+  invitation_token: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ClientWorkspace {
+  id: string;
+  owner_user_id: string;
+  client_name: string;
+  client_email: string;
+  company_name: string | null;
+  status: "active" | "inactive";
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UnansweredQuestion {
+  id: string;
+  chatbot_id: string;
+  user_id: string;
+  conversation_id: string | null;
+  question: string;
+  resolved: boolean;
+  faq_item_id: string | null;
+  created_at: string;
+}

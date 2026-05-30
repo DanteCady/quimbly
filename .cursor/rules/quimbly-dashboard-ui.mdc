@@ -1,0 +1,15 @@
+---
+description: Quimbly dashboard UI—shell, builder, tables, shadcn patterns
+globs: src/app/dashboard/**/*,src/components/dashboard/**/*,src/components/chatbot/**/*
+alwaysApply: false
+---
+
+# Quimbly dashboard UI
+
+- Use shadcn/ui + semantic tokens (`bg-card`, `text-muted-foreground`, `primary`)
+- Reuse `EmptyState`, `StatCard`, `SetupChecklist`, `BuilderSteps` before creating new patterns
+- Sidebar logo: `BrandLogo` from `@/components/marketing/ui/brand-logo`
+- Builder: 5 steps (Basics → Knowledge → Appearance → Behavior → Publish); always show progress
+- Plan-gated nav: respect `getPlan()`—Templates and Client Workspaces are not universal
+- ~300 lines/file max; server pages for data, client for forms/interaction
+- Never use "MVP" in UI; product name is **Quimbly**

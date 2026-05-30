@@ -1,0 +1,75 @@
+import { notFound } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { getProfile } from "@/lib/supabase/server";
+import { getPlan } from "@/lib/plans";
+import { BuilderSteps } from "@/components/chatbot/builder-steps";
+import { StepBasics } from "@/components/chatbot/step-basics";
+import { StepKnowledge } from "@/components/chatbot/step-knowledge";
+import { StepAppearance } from "@/components/chatbot/step-appearance";
+import { StepBehavior } from "@/components/chatbot/step-behavior";
+import { StepPublish } from "@/components/chatbot/step-publish";
+import type { Chatbot, ChatbotKnowledgeItem } from "@/types/database";
+
+export default async function ChatbotBuilderPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ step?: string }>;
+}) {
+  const { id } = await params;
+  const { step: stepParam } = await searchParams;
+  const step = Math.min(5, Math.max(1, parseInt(stepParam ?? "1", 10) || 1));
+
+  const profile = await getProfile();
+  if (!profile) return null;
+
+  const supabase = await createClient();
+  const { data: chatbot } = await supabase
+    .from("chatbots")
+    .select("*")
+    .eq("id", id)
+    .eq("user_id", profile.id)
+    .single();
+
+  if (!chatbot) notFound();
+  const bot = chatbot as Chatbot;
+  const plan = getPlan(profile.plan);
+
+  let knowledge: ChatbotKnowledgeItem[] = [];
+  if (step === 2) {
+    const { data } = await supabase
+      .from("chatbot_knowledge_items")
+      .select("*")
+      .eq("chatbot_id", id)
+      .order("created_at", { ascending: false });
+    knowledge = (data ?? []) as ChatbotKnowledgeItem[];
+  }
+
+  const stepTitles = ["Basics", "Knowledge", "Appearance", "Behavior", "Publish"];
+
+  return (
+    <div className="mx-auto max-w-4xl">
+      <div className="mb-6">
+        <h2 className="text-lg font-semibold">{bot.name}</h2>
+        <p className="text-sm text-muted-foreground">
+          Step {step} of 5 — {stepTitles[step - 1]}
+        </p>
+      </div>
+
+      <BuilderSteps chatbotId={id} currentStep={step} />
+
+      {step === 1 && <StepBasics chatbot={bot} chatbotId={id} />}
+      {step === 2 && <StepKnowledge chatbotId={id} items={knowledge} />}
+      {step === 3 && <StepAppearance chatbot={bot} chatbotId={id} />}
+      {step === 4 && (
+        <StepBehavior
+          chatbot={bot}
+          chatbotId={id}
+          leadCaptureAllowed={plan.leadCapture}
+        />
+      )}
+      {step === 5 && <StepPublish chatbot={bot} chatbotId={id} />}
+    </div>
+  );
+}

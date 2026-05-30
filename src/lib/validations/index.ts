@@ -1,0 +1,117 @@
+import { z } from "zod";
+
+export const chatRequestSchema = z.object({
+  chatbotId: z.string().uuid(),
+  message: z.string().min(1).max(4000),
+  visitorId: z.string().optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
+  mode: z.enum(["preview", "widget", "demo"]).default("widget"),
+  conversationId: z.string().uuid().optional(),
+});
+
+export const leadRequestSchema = z.object({
+  chatbotId: z.string().uuid(),
+  name: z.string().min(1).max(200),
+  email: z.string().email(),
+  phone: z.string().max(50).optional(),
+  message: z.string().max(2000).optional(),
+  conversationId: z.string().uuid().optional(),
+});
+
+export const chatbotBasicsSchema = z.object({
+  name: z.string().min(1).max(100),
+  business_name: z.string().min(1).max(200),
+  website_url: z.string().url().optional().or(z.literal("")),
+  business_description: z.string().max(5000).optional(),
+  goal: z.enum([
+    "support",
+    "sales",
+    "lead_capture",
+    "faq",
+    "booking_help",
+    "other",
+  ]),
+});
+
+export const chatbotAppearanceSchema = z.object({
+  welcome_message: z.string().min(1).max(500),
+  placeholder_text: z.string().min(1).max(200),
+  primary_color: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+  avatar_text: z.string().min(1).max(3),
+  position: z.enum(["bottom-right", "bottom-left"]),
+});
+
+export const chatbotBehaviorSchema = z.object({
+  tone: z.enum([
+    "friendly",
+    "professional",
+    "concise",
+    "helpful",
+    "sales_focused",
+  ]),
+  fallback_message: z.string().min(1).max(500),
+  lead_capture_enabled: z.boolean(),
+  lead_capture_prompt: z.string().max(500).optional(),
+  escalation_email: z.string().email().optional().or(z.literal("")),
+});
+
+export const faqItemSchema = z.object({
+  question: z.string().min(1).max(500),
+  answer: z.string().min(1).max(5000),
+});
+
+export const knowledgeItemSchema = z.object({
+  title: z.string().min(1).max(200),
+  content: z.string().min(1).max(10000),
+});
+
+export const templateSchema = z.object({
+  name: z.string().min(1).max(100),
+  description: z.string().max(2000).optional(),
+  niche: z.string().max(100).optional(),
+  visibility: z.enum(["private", "shareable", "licensable"]),
+  base_prompt: z.string().max(5000).optional(),
+  default_welcome_message: z.string().min(1).max(500),
+  default_placeholder_text: z.string().min(1).max(200),
+  default_tone: z.enum([
+    "friendly",
+    "professional",
+    "concise",
+    "helpful",
+    "sales_focused",
+  ]),
+  default_fallback_message: z.string().min(1).max(500),
+  default_primary_color: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+  licensing_enabled: z.boolean(),
+  price_monthly: z.number().min(0).optional(),
+});
+
+export const signupSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(8),
+  fullName: z.string().min(1).max(100),
+});
+
+export const loginSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(1),
+});
+
+export const checkoutSchema = z.object({
+  plan: z.enum(["starter", "pro", "creator", "agency"]),
+});
+
+export const chatbotUpdateSchema = chatbotBasicsSchema
+  .partial()
+  .merge(chatbotAppearanceSchema.partial())
+  .merge(chatbotBehaviorSchema.partial())
+  .extend({
+    status: z.enum(["draft", "live"]).optional(),
+    allowed_domains: z.array(z.string().min(1)).optional(),
+  });
+
+export const licenseRequestSchema = z.object({
+  clientEmail: z.string().email().optional(),
+  clientWorkspaceId: z.string().uuid().optional(),
+  monthlyPrice: z.number().min(0).optional(),
+});

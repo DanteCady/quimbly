@@ -1,0 +1,42 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+import { Header } from "@/components/dashboard/header";
+
+const titles: Record<string, string> = {
+  "/dashboard": "Dashboard",
+  "/dashboard/chatbots": "Chatbots",
+  "/dashboard/conversations": "Conversations",
+  "/dashboard/leads": "Leads",
+  "/dashboard/unanswered": "Unanswered Questions",
+  "/dashboard/templates": "Templates",
+  "/dashboard/client-workspaces": "Client Workspaces",
+  "/dashboard/settings": "Settings",
+  "/dashboard/billing": "Billing",
+  "/dashboard/onboarding": "Welcome",
+};
+
+function getTitle(pathname: string): string {
+  if (titles[pathname]) return titles[pathname];
+  if (pathname.includes("/builder")) return "Chatbot Builder";
+  if (pathname.includes("/embed")) return "Embed Code";
+  if (pathname.match(/\/chatbots\/[^/]+$/)) return "Chatbot Overview";
+  if (pathname.includes("/chatbots/new")) return "New Chatbot";
+  if (pathname.includes("/templates/new")) return "New Template";
+  if (pathname.includes("/licenses")) return "Template Licenses";
+  if (pathname.match(/\/conversations\/[^/]+$/)) return "Conversation";
+  if (pathname.match(/\/templates\/[^/]+$/)) return "Template Details";
+  return "Dashboard";
+}
+
+interface DashboardHeaderProps {
+  email: string;
+  fullName?: string | null;
+}
+
+export function DashboardHeader({ email, fullName }: DashboardHeaderProps) {
+  const pathname = usePathname();
+  const title = getTitle(pathname);
+
+  return <Header title={title} email={email} fullName={fullName} />;
+}

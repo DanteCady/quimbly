@@ -1,0 +1,14 @@
+---
+description: Quimbly marketing UI—brand tokens, motion, and landing patterns
+globs: src/app/(marketing)/**/*,src/components/marketing/**/*
+alwaysApply: false
+---
+
+# Quimbly marketing UI
+
+- Use brand tokens from `globals.css`: `--q-cyan`, `--q-purple`, `--q-magenta`, `.gradient-text`, `.btn-brand`
+- Logo: `/quimbly-logo.png` via `BrandLogo` or `next/image`
+- Copy lives in `src/lib/marketing-copy.ts`—don't scatter marketing strings
+- Motion: Framer Motion via `motion-reveal.tsx`; honor `prefers-reduced-motion`
+- Keep files under ~300 lines; split sections into `src/components/marketing/`
+- Never use "MVP" in UI or copy; product name is **Quimbly**

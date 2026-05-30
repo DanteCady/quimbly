@@ -1,0 +1,86 @@
+# Quimbly — Agent playbook
+
+Quimbly is an AI chatbot SaaS: train bots on website content, FAQs, and manual knowledge; embed via script tag; capture leads; license templates to clients. This file is the **single source of truth** for product scope, specialized agent roles, and orchestration. Pair it with `.cursor/rules/*.mdc` for scoped enforcement.
+
+## Master principles
+
+- **Positioning**: *Launch an AI chatbot for your business in minutes.* Train on your knowledge, embed anywhere, capture leads, license to clients.
+- **Never say MVP** in UI, marketing, README, or code comments.
+- **Stack**: Next.js App Router, TypeScript, Tailwind CSS v4, shadcn/ui, Supabase, OpenAI, Stripe, Docker.
+- **Architecture**: `src/app/` routes, `src/components/`, `src/services/`, `src/lib/`; **~300 lines max per file**—split components and steps.
+- **Deploy**: Docker standalone build; GitHub Actions; Supabase RLS on all user data.
+
+## Folder structure
+
+```text
+src/
+  app/
+    (marketing)/       # Public site — ui-ux agent
+    (auth)/            # Login, signup
+    dashboard/         # App shell — dashboard-ux agent
+      onboarding/
+      (shell)/         # Sidebar layout: chatbots, leads, billing, etc.
+    api/               # REST routes (not UI agents)
+  components/
+    marketing/         # Landing sections, motion, brand
+    dashboard/         # Shell, stats, empty states
+    chatbot/           # Builder steps, preview
+    ui/                # shadcn primitives
+  lib/                 # plans, marketing-copy, supabase clients
+  services/            # OpenAI, Stripe, usage
+public/
+  quimbly-logo.png     # Brand mark (transparent)
+  widget/quimbly.js    # Embed script
+supabase/migrations/   # Schema + RLS
+.cursor/
+  agents/              # Subagent definitions
+  rules/               # Scoped Cursor rules
+```
+
+## Specialized agents
+
+Invoke via subagent (e.g. `/ui-ux`, `/dashboard-ux`) or `@.cursor/agents/<name>.md`.
+
+### 1. UI/UX (`ui-ux`)
+
+- **File**: [`.cursor/agents/ui-ux.md`](.cursor/agents/ui-ux.md)
+- **Rule**: [`.cursor/rules/quimbly-marketing-ui.mdc`](.cursor/rules/quimbly-marketing-ui.mdc) → `src/app/(marketing)/`, `src/components/marketing/`
+- **Mission**: Marketing landing, brand gradient (cyan → purple → magenta), Framer Motion, story-driven sections, `BrandLogo`, `marketing-copy.ts`.
+- **Does not own**: API, Supabase, Stripe logic, widget JS.
+- **Use when**: Hero redesign, pricing page polish, motion, emotional copy layout, public site SEO sections.
+
+### 2. Dashboard UX (`dashboard-ux`)
+
+- **File**: [`.cursor/agents/dashboard-ux.md`](.cursor/agents/dashboard-ux.md)
+- **Rule**: [`.cursor/rules/quimbly-dashboard-ui.mdc`](.cursor/rules/quimbly-dashboard-ui.mdc) → `src/app/dashboard/`, `src/components/dashboard/`, `src/components/chatbot/`
+- **Mission**: App shell, sidebar/header, onboarding, 5-step builder, conversations/leads/templates UI, billing/settings, empty states, shadcn consistency.
+- **Does not own**: API routes, services, RLS, OpenAI/Stripe implementation.
+- **Use when**: Builder UX, dashboard home, table layouts, plan-gated nav, in-app empty states.
+
+## Orchestration
+
+| Task type | Agent |
+| --- | --- |
+| Landing page, marketing motion, brand color | **ui-ux** |
+| Dashboard, builder, billing UI | **dashboard-ux** |
+| API, webhooks, database | Main agent / backend (no dedicated subagent yet) |
+| Both marketing + dashboard brand pass | **ui-ux** first (tokens), then **dashboard-ux** (apply in shell) |
+
+When agents overlap (e.g. sidebar logo), **ui-ux** defines `BrandLogo` and tokens; **dashboard-ux** consumes them in `sidebar.tsx`.
+
+## Product guardrails
+
+- Chatbots answer from configured knowledge only; honest fallback + lead capture UX.
+- Plan limits from `src/lib/plans.ts`—Starter, Pro, Creator, Agency.
+- Widget embed is a public script tag; domain allowlist configured in builder.
+- Do not commit `.env.local`; secrets stay server-side.
+
+## Quick commands
+
+```bash
+npm run dev          # Local app
+npm run build        # Production build check
+npm run typecheck    # TypeScript
+```
+
+See [README.md](README.md) for Supabase, OpenAI, and Stripe setup.
