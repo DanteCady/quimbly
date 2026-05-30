@@ -65,6 +65,7 @@ export async function updateChatbotBasics(
     })
     .eq("id", id);
   if (error) throw new Error(error.message);
+  revalidatePath(`/dashboard/chatbots/${id}/builder`);
   revalidatePath(`/dashboard/chatbots/${id}`);
 }
 
@@ -81,6 +82,7 @@ export async function updateChatbotAppearance(
   const supabase = await createClient();
   const { error } = await supabase.from("chatbots").update({ ...data, updated_at: new Date().toISOString() }).eq("id", id);
   if (error) throw new Error(error.message);
+  revalidatePath(`/dashboard/chatbots/${id}/builder`);
   revalidatePath(`/dashboard/chatbots/${id}`);
 }
 

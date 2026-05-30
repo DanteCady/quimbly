@@ -6,7 +6,7 @@ export const chatRequestSchema = z.object({
   visitorId: z.string().optional(),
   metadata: z.record(z.string(), z.unknown()).optional(),
   mode: z.enum(["preview", "widget", "demo"]).default("widget"),
-  conversationId: z.string().uuid().optional(),
+  conversationId: z.string().uuid().nullish(),
 });
 
 export const leadRequestSchema = z.object({
@@ -63,6 +63,10 @@ export const faqItemSchema = z.object({
 export const knowledgeItemSchema = z.object({
   title: z.string().min(1).max(200),
   content: z.string().min(1).max(10000),
+});
+
+export const websiteKnowledgeImportSchema = z.object({
+  websiteUrl: z.string().url().max(2000),
 });
 
 export const templateSchema = z.object({

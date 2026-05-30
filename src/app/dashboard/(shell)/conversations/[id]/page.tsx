@@ -15,6 +15,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { formatChatMessage } from "@/lib/format-chat-message";
 import type { Message } from "@/types/database";
 
 export default async function ConversationDetailPage({
@@ -27,8 +28,6 @@ export default async function ConversationDetailPage({
   if (!profile) return null;
 
   const plan = getPlan(profile.plan);
-  if (!plan.conversationHistory) notFound();
-
   const supabase = await createClient();
   const { data: conversation } = await supabase
     .from("conversations")
@@ -46,15 +45,35 @@ export default async function ConversationDetailPage({
     .order("created_at", { ascending: true });
 
   const chatbotName = relationName(conversation.chatbots);
+  const backHref = plan.conversationHistory
+    ? "/dashboard/conversations"
+    : "/dashboard";
+  const backLabel = plan.conversationHistory
+    ? "Back to conversations"
+    : "Back to dashboard";
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <Button variant="ghost" size="sm" asChild>
-        <Link href="/dashboard/conversations">
+        <Link href={backHref}>
           <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to conversations
+          {backLabel}
         </Link>
       </Button>
+
+      {!plan.conversationHistory && (
+        <Card className="border-primary/20 bg-primary/5">
+          <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-muted-foreground">
+              You&apos;re viewing a recent conversation. Upgrade to Pro for
+              full history, search, and export.
+            </p>
+            <Button size="sm" asChild>
+              <Link href="/dashboard/billing">Upgrade</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>
@@ -73,10 +92,18 @@ export default async function ConversationDetailPage({
                   "max-w-[85%] rounded-2xl px-4 py-2.5 text-sm",
                   msg.role === "user"
                     ? "ml-auto bg-primary text-primary-foreground"
-                    : "bg-muted"
+                    : "bg-muted chat-message-formatted"
                 )}
               >
-                {msg.content}
+                {msg.role === "user" ? (
+                  msg.content
+                ) : (
+                  <div
+                    dangerouslySetInnerHTML={{
+                      __html: formatChatMessage(msg.content),
+                    }}
+                  />
+                )}
                 <p className="mt-1 text-xs opacity-60">
                   {formatDateTime(msg.created_at)}
                 </p>

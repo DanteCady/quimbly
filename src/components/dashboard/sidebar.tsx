@@ -20,9 +20,9 @@ import type { PlanId } from "@/types/database";
 
 const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, exact: true },
-  { href: "/dashboard/chatbots", label: "Chatbots", icon: Bot },
+  { href: "/dashboard/chatbots", label: "Chatbots", icon: Bot, tourId: "nav-chatbots" },
   { href: "/dashboard/conversations", label: "Conversations", icon: MessageSquare },
-  { href: "/dashboard/leads", label: "Leads", icon: Users },
+  { href: "/dashboard/leads", label: "Leads", icon: Users, tourId: "nav-leads" },
   { href: "/dashboard/unanswered", label: "Unanswered", icon: HelpCircle },
   { href: "/dashboard/templates", label: "Templates", icon: FileText, feature: "templates" as const },
   {
@@ -68,6 +68,7 @@ export function Sidebar({ plan }: SidebarProps) {
             <Link
               key={item.href}
               href={item.href}
+              data-tour={item.tourId}
               className={cn(
                 "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
                 isActive
@@ -83,7 +84,10 @@ export function Sidebar({ plan }: SidebarProps) {
       </nav>
 
       <div className="border-t p-4">
-        <div className="rounded-lg bg-gradient-to-br from-primary/10 to-transparent p-3">
+        <div
+          data-tour="plan-summary"
+          className="rounded-lg bg-gradient-to-br from-primary/10 to-transparent p-3"
+        >
           <p className="text-xs font-medium text-muted-foreground">Current plan</p>
           <p className="text-sm font-semibold">{planConfig.name}</p>
           <Link

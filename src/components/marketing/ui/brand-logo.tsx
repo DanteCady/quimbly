@@ -7,13 +7,15 @@ type BrandLogoProps = {
   iconClassName?: string;
   showWordmark?: boolean;
   href?: string;
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg" | "xl";
+  stacked?: boolean;
 };
 
 const sizes = {
   sm: { icon: 40, word: "text-lg" },
   md: { icon: 48, word: "text-xl" },
   lg: { icon: 64, word: "text-2xl" },
+  xl: { icon: 80, word: "text-3xl" },
 };
 
 export function BrandLogo({
@@ -22,6 +24,7 @@ export function BrandLogo({
   showWordmark = true,
   href = "/",
   size = "md",
+  stacked = false,
 }: BrandLogoProps) {
   const s = sizes[size];
   const content = (
@@ -50,7 +53,11 @@ export function BrandLogo({
   return (
     <Link
       href={href}
-      className={cn("inline-flex items-center gap-3", className)}
+      className={cn(
+        "inline-flex items-center gap-3",
+        stacked && "flex-col gap-4 text-center",
+        className
+      )}
       aria-label="Quimbly home"
     >
       {content}

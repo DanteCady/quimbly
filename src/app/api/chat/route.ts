@@ -27,7 +27,7 @@ export async function POST(request: Request) {
       chatbotId,
       message,
       visitorId,
-      conversationId,
+      conversationId: conversationId ?? undefined,
       mode,
       userId,
     });

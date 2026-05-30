@@ -81,7 +81,7 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
+        <div data-tour="dashboard-welcome">
           <h2 className="text-2xl font-bold tracking-tight">
             Welcome back{profile.full_name ? `, ${profile.full_name.split(" ")[0]}` : ""}
           </h2>
@@ -89,7 +89,7 @@ export default async function DashboardPage() {
             Here&apos;s what&apos;s happening with your chatbots today.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2" data-tour="new-chatbot">
           <Button variant="outline" asChild>
             <Link href="/dashboard/chatbots/new">
               <Bot className="mr-2 h-4 w-4" />
@@ -107,7 +107,10 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div
+        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+        data-tour="dashboard-stats"
+      >
         <StatCard
           title="Chatbots"
           value={`${chatbots.length}/${plan.chatbots}`}
@@ -192,7 +195,7 @@ export default async function DashboardPage() {
           </Card>
         </div>
 
-        <SetupChecklist items={checklistItems} />
+        <SetupChecklist items={checklistItems} tourId="setup-checklist" />
       </div>
 
       <AnalyticsOverview

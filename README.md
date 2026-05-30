@@ -57,6 +57,33 @@ See `.env.example` for the full list. Required for core functionality:
 3. Enable Email auth in Authentication → Providers
 4. Copy project URL and keys to `.env.local`
 
+Or apply the migration from the CLI (add `SUPABASE_DB_URL` from Database → Connection string → URI):
+
+```bash
+npm run db:migrate
+```
+
+### Demo user (local testing)
+
+After the schema is applied:
+
+```bash
+# Fresh user — onboarding not completed (tests /dashboard/onboarding)
+npm run seed:demo
+
+# Onboarded user on Pro plan with a sample draft chatbot
+npm run seed:demo:completed
+```
+
+Default credentials (override with `DEMO_USER_EMAIL` / `DEMO_USER_PASSWORD` in `.env.local`):
+
+| Field | Value |
+|-------|-------|
+| Email | `demo@quimbly.dev` |
+| Password | `DemoQuimbly123!` |
+
+Sign in at [http://localhost:3000/login](http://localhost:3000/login).
+
 ### RLS notes
 
 All user-owned tables have Row Level Security enabled. Users can only access their own chatbots, leads, conversations, and templates. Licensed template access is scoped via `bot_template_licenses`. Public widget routes use the service role server-side and never expose keys to the browser.

@@ -27,13 +27,22 @@ export async function OPTIONS() {
 export async function GET(_request: Request, { params }: RouteParams) {
   try {
     const { id } = await params;
-    const config = await getPublicChatbotConfig(id);
+    const result = await getPublicChatbotConfig(id);
 
-    if (!config) {
-      return withCors(jsonError("Chatbot not found or not live", 404));
+    if (result.kind === "not_found") {
+      return withCors(jsonError("Chatbot not found", 404));
     }
 
-    return withCors(jsonOk(config));
+    if (result.kind === "draft") {
+      return withCors(
+        jsonError(
+          "Chatbot is not published yet. Publish it from the dashboard to activate the widget.",
+          403
+        )
+      );
+    }
+
+    return withCors(jsonOk(result.config));
   } catch (err) {
     logger.error("Widget config fetch failed", err);
     return withCors(jsonError("Failed to load chatbot config", 500));

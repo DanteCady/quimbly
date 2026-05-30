@@ -24,25 +24,36 @@
 
   var styles = document.createElement("style");
   styles.textContent =
-    ".quimbly-widget{position:fixed;z-index:999999;font-family:system-ui,-apple-system,sans-serif}" +
+    ".quimbly-widget{position:fixed;z-index:999999;font-family:system-ui,-apple-system,sans-serif;color:#18181b;color-scheme:light}" +
+    ".quimbly-widget *,.quimbly-widget *::before,.quimbly-widget *::after{box-sizing:border-box}" +
     ".quimbly-bubble{width:56px;height:56px;border-radius:50%;border:none;cursor:pointer;box-shadow:0 4px 24px rgba(0,0,0,.15);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:18px;transition:transform .2s}" +
     ".quimbly-bubble:hover{transform:scale(1.05)}" +
-    ".quimbly-panel{position:fixed;bottom:80px;width:380px;max-width:calc(100vw - 32px);height:520px;max-height:calc(100vh - 120px);background:#fff;border-radius:16px;box-shadow:0 8px 40px rgba(0,0,0,.12);display:none;flex-direction:column;overflow:hidden;border:1px solid #e4e4e7}" +
+    ".quimbly-panel{position:fixed;bottom:80px;width:380px;max-width:calc(100vw - 32px);height:520px;max-height:calc(100vh - 120px);background:#fff;color:#18181b;color-scheme:light;border-radius:16px;box-shadow:0 8px 40px rgba(0,0,0,.12);display:none;flex-direction:column;overflow:hidden;border:1px solid #e4e4e7}" +
     ".quimbly-panel.open{display:flex}" +
     ".quimbly-header{padding:16px;color:#fff;display:flex;align-items:center;gap:12px}" +
-    ".quimbly-header-avatar{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-weight:600}" +
-    ".quimbly-messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;background:#fafafa}" +
+    ".quimbly-header-avatar{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-weight:600;color:#fff}" +
+    ".quimbly-messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;background:#fafafa;color:#18181b}" +
     ".quimbly-msg{max-width:85%;padding:10px 14px;border-radius:12px;font-size:14px;line-height:1.5}" +
     ".quimbly-msg.user{align-self:flex-end;background:#6366f1;color:#fff;border-bottom-right-radius:4px}" +
     ".quimbly-msg.bot{align-self:flex-start;background:#fff;border:1px solid #e4e4e7;border-bottom-left-radius:4px;color:#18181b}" +
+    ".quimbly-msg.bot p{margin:0 0 .65em}.quimbly-msg.bot p:last-child{margin-bottom:0}" +
+    ".quimbly-msg.bot ul,.quimbly-msg.bot ol{margin:.35em 0 .65em;padding-left:1.25em}" +
+    ".quimbly-msg.bot ul{list-style:disc}.quimbly-msg.bot ol{list-style:decimal}" +
+    ".quimbly-msg.bot li{margin:.2em 0}.quimbly-msg.bot strong{font-weight:600}.quimbly-msg.bot em{font-style:italic}" +
+    ".quimbly-typing{align-self:flex-start;display:flex;align-items:center;gap:5px;padding:12px 14px;background:#fff;border:1px solid #e4e4e7;border-radius:12px;border-bottom-left-radius:4px}" +
+    ".quimbly-typing span{width:6px;height:6px;border-radius:50%;background:#a1a1aa;animation:quimbly-dot 1.2s ease-in-out infinite}" +
+    ".quimbly-typing span:nth-child(2){animation-delay:.15s}.quimbly-typing span:nth-child(3){animation-delay:.3s}" +
+    "@keyframes quimbly-dot{0%,80%,100%{opacity:.35;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}" +
     ".quimbly-input-area{padding:12px;border-top:1px solid #e4e4e7;display:flex;gap:8px;background:#fff}" +
-    ".quimbly-input{flex:1;border:1px solid #e4e4e7;border-radius:8px;padding:10px 12px;font-size:14px;outline:none}" +
+    ".quimbly-input{flex:1;border:1px solid #e4e4e7;border-radius:8px;padding:10px 12px;font-size:14px;outline:none;color:#18181b!important;background:#fff!important;-webkit-text-fill-color:#18181b!important;caret-color:#18181b!important}" +
+    ".quimbly-input::placeholder{color:#71717a!important;opacity:1;-webkit-text-fill-color:#71717a!important}" +
     ".quimbly-input:focus{border-color:#6366f1}" +
     ".quimbly-send{background:#6366f1;color:#fff;border:none;border-radius:8px;padding:10px 16px;cursor:pointer;font-size:14px}" +
     ".quimbly-send:disabled{opacity:.5;cursor:not-allowed}" +
-    ".quimbly-lead{padding:16px;display:flex;flex-direction:column;gap:8px}" +
-    ".quimbly-lead input,.quimbly-lead textarea{border:1px solid #e4e4e7;border-radius:8px;padding:8px 12px;font-size:14px}" +
-    ".quimbly-branding{text-align:center;font-size:11px;color:#a1a1aa;padding:6px}" +
+    ".quimbly-lead{padding:16px;display:flex;flex-direction:column;gap:8px;color:#18181b}" +
+    ".quimbly-lead input,.quimbly-lead textarea{border:1px solid #e4e4e7;border-radius:8px;padding:8px 12px;font-size:14px;color:#18181b!important;background:#fff!important;-webkit-text-fill-color:#18181b!important;caret-color:#18181b!important}" +
+    ".quimbly-lead input::placeholder,.quimbly-lead textarea::placeholder{color:#71717a!important;opacity:1;-webkit-text-fill-color:#71717a!important}" +
+    ".quimbly-branding{text-align:center;font-size:11px;color:#a1a1aa;padding:6px;background:#fff}" +
     ".quimbly-branding a{color:#6366f1;text-decoration:none}";
   document.head.appendChild(styles);
 
@@ -78,12 +89,121 @@
     );
   }
 
+  function escapeHtml(text) {
+    return text
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function applyInlineFormatting(text) {
+    return text
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/(^|[^*])\*([^*\n]+)\*(?![*])/g, "$1<em>$2</em>");
+  }
+
+  function formatBotMessage(text) {
+    var escaped = escapeHtml(String(text || "").trim());
+    if (!escaped) return "";
+
+    var blocks = escaped.split(/\n{2,}/);
+    var html = [];
+
+    for (var b = 0; b < blocks.length; b++) {
+      var lines = blocks[b].split("\n").filter(function (line) {
+        return line.length > 0;
+      });
+      if (!lines.length) continue;
+
+      var allBullets = lines.every(function (line) {
+        return /^\s*[-•*]\s+/.test(line);
+      });
+      var allNumbered = lines.every(function (line) {
+        return /^\s*\d+\.\s+/.test(line);
+      });
+
+      if (allBullets) {
+        html.push(
+          "<ul>" +
+            lines
+              .map(function (line) {
+                return (
+                  "<li>" +
+                  applyInlineFormatting(line.replace(/^\s*[-•*]\s+/, "")) +
+                  "</li>"
+                );
+              })
+              .join("") +
+            "</ul>"
+        );
+        continue;
+      }
+
+      if (allNumbered) {
+        html.push(
+          "<ol>" +
+            lines
+              .map(function (line) {
+                return (
+                  "<li>" +
+                  applyInlineFormatting(line.replace(/^\s*\d+\.\s+/, "")) +
+                  "</li>"
+                );
+              })
+              .join("") +
+            "</ol>"
+        );
+        continue;
+      }
+
+      html.push(
+        "<p>" +
+          lines
+            .map(function (line) {
+              return applyInlineFormatting(line);
+            })
+            .join("<br>") +
+          "</p>"
+      );
+    }
+
+    return html.join("");
+  }
+
+  var typingEl = null;
+
+  function scrollMessages() {
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  function showTypingIndicator() {
+    removeTypingIndicator();
+    typingEl = document.createElement("div");
+    typingEl.className = "quimbly-typing";
+    typingEl.setAttribute("aria-label", "Assistant is typing");
+    typingEl.innerHTML = "<span></span><span></span><span></span>";
+    messagesEl.appendChild(typingEl);
+    scrollMessages();
+  }
+
+  function removeTypingIndicator() {
+    if (typingEl && typingEl.parentNode) {
+      typingEl.parentNode.removeChild(typingEl);
+    }
+    typingEl = null;
+  }
+
   function addMessage(role, text) {
     var el = document.createElement("div");
     el.className = "quimbly-msg " + (role === "user" ? "user" : "bot");
-    el.textContent = text;
+    if (role === "user") {
+      el.textContent = text;
+    } else {
+      el.innerHTML = formatBotMessage(text);
+    }
     messagesEl.appendChild(el);
-    messagesEl.scrollTop = messagesEl.scrollHeight;
+    scrollMessages();
   }
 
   var messagesEl = document.createElement("div");
@@ -98,7 +218,10 @@
     inputArea.className = "quimbly-input-area";
     var input = document.createElement("input");
     input.className = "quimbly-input";
+    input.type = "text";
     input.placeholder = config.placeholder_text || "Ask a question...";
+    input.style.color = "#18181b";
+    input.style.backgroundColor = "#ffffff";
     var sendBtn = document.createElement("button");
     sendBtn.className = "quimbly-send";
     sendBtn.textContent = "Send";
@@ -118,20 +241,25 @@
       sendBtn.disabled = true;
       addMessage("user", msg);
 
+      var payload = {
+        chatbotId: chatbotId,
+        message: msg,
+        visitorId: visitorId,
+      };
+      if (conversationId) payload.conversationId = conversationId;
+
+      showTypingIndicator();
+
       fetch(appUrl + "/api/widget/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          chatbotId: chatbotId,
-          message: msg,
-          visitorId: visitorId,
-          conversationId: conversationId,
-        }),
+        body: JSON.stringify(payload),
       })
         .then(function (r) {
           return r.json();
         })
         .then(function (data) {
+          removeTypingIndicator();
           if (data.success && data.data) {
             conversationId = data.data.conversationId;
             addMessage("bot", data.data.reply);
@@ -144,9 +272,11 @@
           }
         })
         .catch(function () {
+          removeTypingIndicator();
           addMessage("bot", "Connection error. Please try again.");
         })
         .finally(function () {
+          removeTypingIndicator();
           sendBtn.disabled = false;
           input.focus();
         });
@@ -199,14 +329,24 @@
 
   fetch(appUrl + "/api/widget/config/" + chatbotId)
     .then(function (r) {
-      return r.json();
+      return r.json().then(function (body) {
+        return { ok: r.ok, body: body };
+      });
     })
-    .then(function (data) {
-      if (!data.success || !data.data) {
-        console.error("[Quimbly] Failed to load chatbot config");
+    .then(function (res) {
+      if (!res.ok || !res.body.success || !res.body.data) {
+        console.error(
+          "[Quimbly] Failed to load chatbot config:",
+          res.body.error || "Unknown error"
+        );
+        if (res.body.error && res.body.error.indexOf("not published") !== -1) {
+          console.error(
+            "[Quimbly] Open your chatbot in Quimbly → Builder → Publish, then reload this page."
+          );
+        }
         return;
       }
-      config = data.data;
+      config = res.body.data;
       bubble.style.background = config.primary_color;
       bubble.textContent = config.avatar_text || "Q";
       positionWidget(config.position);

@@ -86,7 +86,9 @@ export async function processChat(input: ChatInput): Promise<ChatResult> {
 
   if (input.mode === "widget" || input.mode === "demo") {
     if (chatbot.status !== "live" && input.mode === "widget") {
-      throw new Error("Chatbot is not live");
+      if (process.env.NODE_ENV !== "development") {
+        throw new Error("Chatbot is not live");
+      }
     }
     if (!validateOrigin(chatbot, input.origin ?? null)) {
       throw new Error("Origin not allowed");
@@ -207,7 +209,16 @@ export async function getPublicChatbotConfig(chatbotId: string) {
       "id, status, welcome_message, placeholder_text, primary_color, avatar_text, position, lead_capture_enabled, lead_capture_prompt, business_name, allowed_domains"
     )
     .eq("id", chatbotId)
-    .eq("status", "live")
     .single();
-  return data;
+
+  if (!data) return { kind: "not_found" as const };
+
+  if (data.status !== "live") {
+    if (process.env.NODE_ENV === "development") {
+      return { kind: "ok" as const, config: data };
+    }
+    return { kind: "draft" as const };
+  }
+
+  return { kind: "ok" as const, config: data };
 }

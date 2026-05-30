@@ -266,3 +266,28 @@ html {
 .dark .bento-card {
   @apply hover:shadow-q-purple/15;
 }
+
+.chat-message-formatted p {
+  @apply mb-2 last:mb-0;
+}
+
+.chat-message-formatted ul,
+.chat-message-formatted ol {
+  @apply my-2 ml-4 space-y-1;
+}
+
+.chat-message-formatted ul {
+  @apply list-disc;
+}
+
+.chat-message-formatted ol {
+  @apply list-decimal;
+}
+
+.chat-message-formatted strong {
+  @apply font-semibold;
+}
+
+.chat-message-formatted em {
+  @apply italic;
+}

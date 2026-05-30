@@ -60,7 +60,13 @@ export default async function ChatbotBuilderPage({
       <BuilderSteps chatbotId={id} currentStep={step} />
 
       {step === 1 && <StepBasics chatbot={bot} chatbotId={id} />}
-      {step === 2 && <StepKnowledge chatbotId={id} items={knowledge} />}
+      {step === 2 && (
+        <StepKnowledge
+          chatbotId={id}
+          items={knowledge}
+          websiteUrl={bot.website_url}
+        />
+      )}
       {step === 3 && <StepAppearance chatbot={bot} chatbotId={id} />}
       {step === 4 && (
         <StepBehavior

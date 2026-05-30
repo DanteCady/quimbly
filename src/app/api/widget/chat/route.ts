@@ -48,7 +48,7 @@ export async function POST(request: Request) {
       chatbotId: data.chatbotId,
       message: data.message,
       visitorId: data.visitorId,
-      conversationId: data.conversationId,
+      conversationId: data.conversationId ?? undefined,
       mode: data.mode === "demo" ? "demo" : "widget",
       origin,
     });

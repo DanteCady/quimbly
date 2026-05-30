@@ -27,6 +27,7 @@ export interface Profile {
   plan: PlanId;
   stripe_customer_id: string | null;
   onboarding_completed: boolean;
+  platform_tour_completed: boolean;
   created_at: string;
   updated_at: string;
 }

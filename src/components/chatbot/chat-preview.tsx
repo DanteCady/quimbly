@@ -3,9 +3,13 @@
 import { useState, useRef, useEffect } from "react";
 import { Send } from "lucide-react";
 import type { Chatbot } from "@/types/database";
+import {
+  ChatMessageBubble,
+  ChatTypingIndicator,
+} from "@/components/chatbot/chat-message-bubble";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { cn, generateVisitorId } from "@/lib/utils";
+import { generateVisitorId } from "@/lib/utils";
 
 interface Message {
   role: "user" | "assistant";
@@ -36,7 +40,7 @@ export function ChatPreview({ chatbot }: ChatPreviewProps) {
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
-  }, [messages]);
+  }, [messages, loading]);
 
   async function handleSend(e: React.FormEvent) {
     e.preventDefault();
@@ -97,23 +101,9 @@ export function ChatPreview({ chatbot }: ChatPreviewProps) {
 
       <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto p-4">
         {messages.map((msg, i) => (
-          <div
-            key={i}
-            className={cn(
-              "max-w-[85%] rounded-2xl px-3 py-2 text-sm",
-              msg.role === "user"
-                ? "ml-auto bg-primary text-primary-foreground"
-                : "bg-muted"
-            )}
-          >
-            {msg.content}
-          </div>
+          <ChatMessageBubble key={i} role={msg.role} content={msg.content} />
         ))}
-        {loading && (
-          <div className="max-w-[85%] rounded-2xl bg-muted px-3 py-2 text-sm text-muted-foreground">
-            Typing...
-          </div>
-        )}
+        {loading && <ChatTypingIndicator />}
       </div>
 
       <form onSubmit={handleSend} className="flex gap-2 border-t p-3">
