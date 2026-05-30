@@ -81,6 +81,17 @@ export default async function ConversationDetailPage({
           <CardDescription>
             Started {formatDateTime(conversation.created_at)} · Source:{" "}
             {conversation.source}
+            {conversation.status === "closed" && (
+              <>
+                {" "}
+                ·{" "}
+                {conversation.resolved === true
+                  ? "Resolved"
+                  : conversation.resolved === false
+                    ? "Unresolved"
+                    : "Closed"}
+              </>
+            )}
           </CardDescription>
         </CardHeader>
         <CardContent>

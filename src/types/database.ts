@@ -18,6 +18,7 @@ export type WidgetPosition = "bottom-right" | "bottom-left";
 export type TemplateVisibility = "private" | "shareable" | "licensable";
 export type LicenseStatus = "pending" | "active" | "canceled";
 export type MessageRole = "user" | "assistant" | "system";
+export type ConversationStatus = "active" | "closed";
 
 export interface Profile {
   id: string;
@@ -86,6 +87,9 @@ export interface Conversation {
   user_id: string;
   visitor_id: string;
   source: "widget" | "preview" | "demo";
+  status: ConversationStatus;
+  resolved: boolean | null;
+  closed_at: string | null;
   metadata: Record<string, unknown> | null;
   created_at: string;
   updated_at: string;

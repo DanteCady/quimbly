@@ -5,6 +5,7 @@ import {
   trackMessageUsage,
 } from "@/services/usage";
 import { generateVisitorId } from "@/lib/utils";
+import { resolveConversationId } from "@/services/conversations";
 import type { Chatbot, ChatbotFaqItem, ChatbotKnowledgeItem } from "@/types/database";
 import type { PlanId } from "@/types/database";
 
@@ -118,22 +119,13 @@ export async function processChat(input: ChatInput): Promise<ChatResult> {
   const visitorId = input.visitorId ?? generateVisitorId();
   const source = input.mode === "preview" ? "preview" : input.mode === "demo" ? "demo" : "widget";
 
-  let conversationId = input.conversationId;
-  if (!conversationId) {
-    const { data: conv } = await supabase
-      .from("conversations")
-      .insert({
-        chatbot_id: chatbot.id,
-        user_id: chatbot.user_id,
-        visitor_id: visitorId,
-        source,
-      })
-      .select("id")
-      .single();
-    conversationId = conv?.id;
-  }
-
-  if (!conversationId) throw new Error("Failed to create conversation");
+  const conversationId = await resolveConversationId(
+    chatbot.id,
+    visitorId,
+    chatbot.user_id,
+    source,
+    input.conversationId
+  );
 
   const { data: priorMessages } = await supabase
     .from("messages")

@@ -69,6 +69,12 @@ export const websiteKnowledgeImportSchema = z.object({
   websiteUrl: z.string().url().max(2000),
 });
 
+export const closeConversationSchema = z.object({
+  chatbotId: z.string().uuid(),
+  visitorId: z.string().min(1).max(200),
+  resolved: z.boolean().nullable(),
+});
+
 export const templateSchema = z.object({
   name: z.string().min(1).max(100),
   description: z.string().max(2000).optional(),
