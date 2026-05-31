@@ -22,8 +22,7 @@ export const brandLogoSizes: Record<
 > = {
   sidebar: {
     px: 32,
-    imageClass:
-      "h-8 w-8 rounded-lg object-contain ring-1 ring-q-purple/35 shadow-[0_0_20px_-8px_rgba(124,92,255,0.45)]",
+    imageClass: "h-8 w-8 object-contain",
     wordClass: "text-sm font-semibold tracking-tight",
   },
   header: {

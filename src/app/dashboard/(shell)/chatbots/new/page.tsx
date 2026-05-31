@@ -1,10 +1,13 @@
-import { createDraftChatbot } from "@/lib/actions/chatbot";
+import { redirect } from "next/navigation";
+import { getProfile } from "@/lib/supabase/server";
+import { planContextFromProfile, resolvePlan } from "@/lib/plans";
+import { NewChatbotChoice } from "@/components/chatbot/new-chatbot-choice";
 
 export default async function NewChatbotPage() {
-  await createDraftChatbot();
-  return (
-    <div className="flex items-center justify-center py-24">
-      <p className="text-muted-foreground">Creating your chatbot...</p>
-    </div>
-  );
+  const profile = await getProfile();
+  if (!profile) redirect("/login");
+
+  const plan = resolvePlan(planContextFromProfile(profile));
+
+  return <NewChatbotChoice aiSetupAllowed={plan.leadCapture} />;
 }

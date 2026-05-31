@@ -8,6 +8,8 @@ export interface ExtractedKnowledgeItem {
 }
 
 export interface ExtractedWebsiteContent {
+  businessName: string;
+  chatbotName: string;
   businessDescription: string;
   items: ExtractedKnowledgeItem[];
 }
@@ -34,7 +36,7 @@ function buildSourceDocument(pages: ScrapedPage[]): string {
 
 export async function extractWebsiteContent(
   pages: ScrapedPage[],
-  businessName: string
+  businessNameHint?: string
 ): Promise<ExtractedWebsiteContent> {
   if (!process.env.OPENAI_API_KEY) {
     throw new Error("OpenAI is not configured");
@@ -53,9 +55,18 @@ export async function extractWebsiteContent(
         role: "system",
         content: `You extract factual business information for a customer-support chatbot from website content.
 Return JSON: {
+  "businessName": string,
+  "chatbotName": string,
   "businessDescription": string,
   "items": [{ "title": string, "content": string }]
 }
+
+Rules for businessName:
+- The official business or brand name as shown on the website (not the domain name unless that is the brand).
+${businessNameHint ? `- Prefer "${businessNameHint}" if it matches the site; otherwise use the name from the site.` : "- Infer from site content (logo, about page, title tags)."}
+
+Rules for chatbotName:
+- A short friendly name for the bot, e.g. "{BusinessName} Assistant" or "{BusinessName} Support".
 
 Rules for businessDescription:
 - Write 2-4 sentences summarizing what the business does, who it serves, and key services — using ONLY facts from the source.
@@ -71,7 +82,9 @@ Rules for items:
       },
       {
         role: "user",
-        content: `Business name: ${businessName}\n\nWebsite content:\n${sourceDocument}`,
+        content: businessNameHint
+          ? `Known business name: ${businessNameHint}\n\nWebsite content:\n${sourceDocument}`
+          : `Website content:\n${sourceDocument}`,
       },
     ],
   });
@@ -83,9 +96,25 @@ Rules for items:
 
   try {
     const parsed = JSON.parse(raw) as {
+      businessName?: string;
+      chatbotName?: string;
       businessDescription?: string;
       items?: ExtractedKnowledgeItem[];
     };
+
+    const businessName = (
+      typeof parsed.businessName === "string" && parsed.businessName.trim()
+        ? parsed.businessName.trim()
+        : businessNameHint?.trim() ?? ""
+    ).slice(0, 200);
+
+    const chatbotName = (
+      typeof parsed.chatbotName === "string" && parsed.chatbotName.trim()
+        ? parsed.chatbotName.trim()
+        : businessName
+          ? `${businessName} Assistant`
+          : "Website Assistant"
+    ).slice(0, 100);
 
     const businessDescription =
       typeof parsed.businessDescription === "string"
@@ -106,11 +135,16 @@ Rules for items:
         content: item.content.trim().slice(0, 10_000),
       }));
 
-    if (!businessDescription && items.length === 0) {
+    if (!businessName && !businessDescription && items.length === 0) {
       throw new Error("No content could be extracted from that website");
     }
 
-    return { businessDescription, items };
+    return {
+      businessName: businessName || "My Business",
+      chatbotName,
+      businessDescription,
+      items,
+    };
   } catch (error) {
     if (error instanceof Error && error.message.includes("No content could")) {
       throw error;

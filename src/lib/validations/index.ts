@@ -85,6 +85,10 @@ export const websiteKnowledgeImportSchema = z.object({
   scope: z.enum(["all", "knowledge", "description"]).default("all"),
 });
 
+export const aiChatbotSetupSchema = z.object({
+  websiteUrl: z.string().url().max(2000),
+});
+
 export const closeConversationSchema = z.object({
   chatbotId: z.string().uuid(),
   visitorId: z.string().min(1).max(200),
