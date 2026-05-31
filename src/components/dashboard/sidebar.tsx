@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   ArrowLeft,
   Bot,
+  BookOpen,
   Building2,
   ChevronLeft,
   ChevronRight,
@@ -31,6 +32,7 @@ const navItems = [
   { href: "/dashboard/conversations", label: "Conversations", icon: MessageSquare },
   { href: "/dashboard/leads", label: "Leads", icon: Users, tourId: "nav-leads" },
   { href: "/dashboard/unanswered", label: "Unanswered", icon: HelpCircle },
+  { href: "/dashboard/resources", label: "Resource Center", icon: BookOpen },
   { href: "/dashboard/templates", label: "Templates", icon: FileText, feature: "templates" as const },
   {
     href: "/dashboard/client-workspaces",
