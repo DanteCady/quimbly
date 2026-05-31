@@ -52,8 +52,7 @@ export function WebsiteAutoCapture({
         ? "Using the website URL from your Basics step."
         : "We scan your site and use AI to extract a business description and knowledge your bot can use.";
 
-  function handleImport(e: React.FormEvent) {
-    e.preventDefault();
+  function handleImport() {
     if (!websiteUrl.trim()) {
       toast.error("Enter your website URL");
       return;
@@ -133,7 +132,7 @@ export function WebsiteAutoCapture({
         </div>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleImport} className="space-y-3">
+        <div className="space-y-3">
           <div className="space-y-2">
             <Label htmlFor={`import-website-url-${scope}`}>Website URL</Label>
             <Input
@@ -142,15 +141,24 @@ export function WebsiteAutoCapture({
               placeholder="https://yourbusiness.com"
               value={websiteUrl}
               onChange={(e) => setOverrideUrl(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  handleImport();
+                }
+              }}
               disabled={pending}
-              required
             />
           </div>
           <p className="text-xs text-muted-foreground">
             Scans your homepage plus key pages (about, services, FAQ, contact).
             Only public facts are extracted — nothing is invented.
           </p>
-          <Button type="submit" disabled={pending || !websiteUrl.trim()}>
+          <Button
+            type="button"
+            onClick={handleImport}
+            disabled={pending || !websiteUrl.trim()}
+          >
             {pending ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -165,7 +173,7 @@ export function WebsiteAutoCapture({
               </>
             )}
           </Button>
-        </form>
+        </div>
       </CardContent>
     </Card>
   );

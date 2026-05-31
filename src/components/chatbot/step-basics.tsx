@@ -2,10 +2,16 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { Sparkles } from "lucide-react";
 import type { Chatbot, ChatbotGoal } from "@/types/database";
 import { updateChatbotBasics } from "@/lib/actions/chatbot";
+import {
+  CHATBOT_GOAL_OPTIONS,
+  chatbotGoalLabel,
+} from "@/lib/chatbot-goals";
 import { WebsiteAutoCapture } from "@/components/chatbot/website-auto-capture";
 import { PlanUpgradeCard } from "@/components/dashboard/plan-upgrade-card";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,28 +25,22 @@ import {
 } from "@/components/ui/select";
 import { toast } from "sonner";
 
-const GOALS: { value: ChatbotGoal; label: string }[] = [
-  { value: "support", label: "Customer support" },
-  { value: "sales", label: "Sales assistant" },
-  { value: "lead_capture", label: "Lead capture" },
-  { value: "faq", label: "FAQ bot" },
-  { value: "booking_help", label: "Booking help" },
-  { value: "other", label: "Other" },
-];
-
 interface StepBasicsProps {
   chatbot: Chatbot;
   chatbotId: string;
   websiteImportAllowed: boolean;
+  aiReview?: boolean;
 }
 
 export function StepBasics({
   chatbot,
   chatbotId,
   websiteImportAllowed,
+  aiReview = false,
 }: StepBasicsProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [recommendedGoal] = useState(chatbot.goal);
   const [form, setForm] = useState({
     name: chatbot.name,
     business_name: chatbot.business_name,
@@ -64,6 +64,16 @@ export function StepBasics({
 
   return (
     <form onSubmit={handleSubmit} className="mx-auto max-w-xl space-y-6">
+      {aiReview ? (
+        <div className="flex gap-3 rounded-lg border border-primary/20 bg-primary/5 p-4 text-sm">
+          <Sparkles className="mt-0.5 size-4 shrink-0 text-primary" />
+          <p className="text-muted-foreground">
+            We filled in your basics from your website. Review the recommended
+            primary goal below — you can change it anytime.
+          </p>
+        </div>
+      ) : null}
+
       {websiteImportAllowed ? (
         <WebsiteAutoCapture
           chatbotId={chatbotId}
@@ -131,12 +141,34 @@ export function StepBasics({
           onValueChange={(v) => setForm({ ...form, goal: v as ChatbotGoal })}
         >
           <SelectTrigger>
-            <SelectValue />
+            <SelectValue>
+              <span className="flex items-center gap-2">
+                {chatbotGoalLabel(form.goal)}
+                {aiReview && form.goal === recommendedGoal ? (
+                  <Badge
+                    variant="secondary"
+                    className="border-primary/20 bg-primary/10 font-normal text-primary"
+                  >
+                    Recommended
+                  </Badge>
+                ) : null}
+              </span>
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
-            {GOALS.map((g) => (
+            {CHATBOT_GOAL_OPTIONS.map((g) => (
               <SelectItem key={g.value} value={g.value}>
-                {g.label}
+                <span className="flex items-center gap-2">
+                  {g.label}
+                  {aiReview && g.value === recommendedGoal ? (
+                    <Badge
+                      variant="secondary"
+                      className="border-primary/20 bg-primary/10 font-normal text-primary"
+                    >
+                      Recommended
+                    </Badge>
+                  ) : null}
+                </span>
               </SelectItem>
             ))}
           </SelectContent>

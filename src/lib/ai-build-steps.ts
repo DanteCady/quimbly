@@ -4,6 +4,7 @@ export const AI_BUILD_STEPS = [
   { emoji: "🏢", text: "Detecting your business name..." },
   { emoji: "✍️", text: "Writing your business description..." },
   { emoji: "📚", text: "Extracting FAQs and knowledge..." },
+  { emoji: "🎯", text: "Choosing the best primary goal..." },
   { emoji: "🧠", text: "Teaching your bot what you do..." },
   { emoji: "💬", text: "Drafting a friendly welcome message..." },
   { emoji: "✨", text: "Almost ready — finishing touches..." },

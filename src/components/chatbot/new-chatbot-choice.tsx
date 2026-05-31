@@ -74,6 +74,7 @@ export function NewChatbotChoice({ aiSetupAllowed }: NewChatbotChoiceProps) {
           chatbotId: string;
           businessName: string;
           chatbotName: string;
+          recommendedGoal: string;
           knowledgeImported: number;
           pagesScanned: number;
         };
@@ -85,9 +86,9 @@ export function NewChatbotChoice({ aiSetupAllowed }: NewChatbotChoiceProps) {
 
       const { chatbotId, businessName, knowledgeImported } = payload.data;
       toast.success(
-        `Created ${businessName} with ${knowledgeImported} knowledge item(s)`
+        `Created ${businessName} with ${knowledgeImported} knowledge item(s). Review your recommended goal.`
       );
-      router.push(`/dashboard/chatbots/${chatbotId}/builder?step=3`);
+      router.push(`/dashboard/chatbots/${chatbotId}/builder?step=1&from=ai`);
       router.refresh();
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") {

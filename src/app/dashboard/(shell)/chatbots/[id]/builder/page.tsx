@@ -15,11 +15,12 @@ export default async function ChatbotBuilderPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ step?: string }>;
+  searchParams: Promise<{ step?: string; from?: string }>;
 }) {
   const { id } = await params;
-  const { step: stepParam } = await searchParams;
+  const { step: stepParam, from } = await searchParams;
   const step = Math.min(5, Math.max(1, parseInt(stepParam ?? "1", 10) || 1));
+  const aiReview = from === "ai";
 
   const profile = await getProfile();
   if (!profile) return null;
@@ -64,6 +65,7 @@ export default async function ChatbotBuilderPage({
           chatbot={bot}
           chatbotId={id}
           websiteImportAllowed={plan.leadCapture}
+          aiReview={aiReview}
         />
       )}
       {step === 2 && (

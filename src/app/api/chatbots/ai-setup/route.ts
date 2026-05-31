@@ -55,7 +55,7 @@ export async function POST(request: Request) {
         business_name: extracted.businessName,
         business_description: extracted.businessDescription || null,
         website_url: websiteUrl,
-        goal: "support",
+        goal: extracted.goal,
         welcome_message: welcomeMessage,
         placeholder_text: "Type a message...",
         primary_color: "#6366f1",
@@ -102,6 +102,7 @@ export async function POST(request: Request) {
       chatbotId: chatbot.id,
       businessName: extracted.businessName,
       chatbotName: extracted.chatbotName,
+      recommendedGoal: extracted.goal,
       knowledgeImported,
       pagesScanned: scrapeResult.pages.length,
     });

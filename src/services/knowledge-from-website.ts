@@ -1,5 +1,7 @@
 import OpenAI from "openai";
+import { parseChatbotGoal } from "@/lib/chatbot-goals";
 import { logger } from "@/lib/logger";
+import type { ChatbotGoal } from "@/types/database";
 import type { ScrapedPage } from "@/services/website-scraper";
 
 export interface ExtractedKnowledgeItem {
@@ -11,6 +13,7 @@ export interface ExtractedWebsiteContent {
   businessName: string;
   chatbotName: string;
   businessDescription: string;
+  goal: ChatbotGoal;
   items: ExtractedKnowledgeItem[];
 }
 
@@ -58,8 +61,17 @@ Return JSON: {
   "businessName": string,
   "chatbotName": string,
   "businessDescription": string,
+  "goal": "support" | "sales" | "lead_capture" | "faq" | "booking_help" | "other",
   "items": [{ "title": string, "content": string }]
 }
+
+Rules for goal — pick the single best primary goal based on the site's focus:
+- "support": general customer help, service questions, troubleshooting
+- "sales": product-led, pricing, demos, converting visitors
+- "lead_capture": quote requests, contact forms, capturing inquiries
+- "faq": documentation-heavy, answers common questions
+- "booking_help": appointments, scheduling, reservations
+- "other": none of the above fit clearly
 
 Rules for businessName:
 - The official business or brand name as shown on the website (not the domain name unless that is the brand).
@@ -99,6 +111,7 @@ Rules for items:
       businessName?: string;
       chatbotName?: string;
       businessDescription?: string;
+      goal?: string;
       items?: ExtractedKnowledgeItem[];
     };
 
@@ -120,6 +133,8 @@ Rules for items:
       typeof parsed.businessDescription === "string"
         ? parsed.businessDescription.trim().slice(0, 5000)
         : "";
+
+    const goal = parseChatbotGoal(parsed.goal);
 
     const items = (parsed.items ?? [])
       .filter(
@@ -143,6 +158,7 @@ Rules for items:
       businessName: businessName || "My Business",
       chatbotName,
       businessDescription,
+      goal,
       items,
     };
   } catch (error) {
