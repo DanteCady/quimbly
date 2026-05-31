@@ -56,6 +56,8 @@ export interface Chatbot {
   business_name: string;
   website_url: string | null;
   business_description: string | null;
+  website_knowledge_corpus: string | null;
+  website_knowledge_synced_at: string | null;
   goal: ChatbotGoal;
   welcome_message: string;
   placeholder_text: string;

@@ -20,6 +20,7 @@ import {
   applyDefaultWidgetTheme,
   publicWidgetThemeFromChatbot,
 } from "@/lib/widget-theme";
+import { resolveWebsiteCorpusForChat } from "@/services/website-corpus";
 import type { Chatbot, ChatbotFaqItem, ChatbotKnowledgeItem } from "@/types/database";
 import type { PlanId } from "@/types/database";
 
@@ -186,6 +187,7 @@ export async function processChat(input: ChatInput): Promise<ChatResult> {
   }
 
   const { faqs, knowledge, basePrompt } = await loadKnowledge(input.chatbotId);
+  const websiteCorpus = await resolveWebsiteCorpusForChat(chatbot);
   const trackingMetadata =
     input.mode === "widget" ? sanitizeTrackingMetadata(input.metadata) : undefined;
   const conversationId = await resolveConversationId(
@@ -224,6 +226,7 @@ export async function processChat(input: ChatInput): Promise<ChatResult> {
       fallbackMessage: chatbot.fallback_message,
       faqs: faqs.map((f) => ({ question: f.question, answer: f.answer })),
       knowledge: knowledge.map((k) => ({ title: k.title, content: k.content })),
+      websiteCorpus,
       basePrompt,
       leadCaptureEnabled: chatbot.lead_capture_enabled,
     },

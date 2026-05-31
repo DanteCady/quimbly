@@ -17,7 +17,7 @@ export interface ExtractedWebsiteContent {
   items: ExtractedKnowledgeItem[];
 }
 
-const MAX_ITEMS = 12;
+const MAX_ITEMS = 16;
 
 let client: OpenAI | null = null;
 
@@ -28,6 +28,8 @@ function getClient(): OpenAI {
   return client;
 }
 
+export const MAX_WEBSITE_CORPUS_CHARS = 24_000;
+
 function buildSourceDocument(pages: ScrapedPage[]): string {
   return pages
     .map(
@@ -35,6 +37,13 @@ function buildSourceDocument(pages: ScrapedPage[]): string {
         `### Page: ${page.title}\nURL: ${page.url}\n\n${page.text}`
     )
     .join("\n\n---\n\n");
+}
+
+export function buildWebsiteCorpus(
+  pages: ScrapedPage[],
+  maxChars = MAX_WEBSITE_CORPUS_CHARS
+): string {
+  return buildSourceDocument(pages).slice(0, maxChars);
 }
 
 export async function extractWebsiteContent(
@@ -90,7 +99,9 @@ Rules for items:
 - Each title should be a short topic label (e.g. "Business hours", "Services offered").
 - Each content field should be 1-4 sentences of plain text.
 - Skip navigation boilerplate, cookie banners, and generic marketing fluff.
-- Prefer practical details customers ask about: services, hours, location, contact, pricing language (if stated), policies, process, and FAQs.`,
+- Prefer practical details customers ask about: services, hours, location, contact, pricing language (if stated), policies, process, and FAQs.
+- Always include platform availability when stated (e.g. iOS, Android, web, desktop) as its own item if present on the site.
+- Include product launch status, waitlists, and "coming soon" language when explicitly stated.`,
       },
       {
         role: "user",

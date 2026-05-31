@@ -96,7 +96,8 @@ export const RESOURCE_GUIDES: ResourceGuide[] = [
     steps: [
       "Add one topic per knowledge item with a short title and direct answer.",
       "Cover pricing, hours, shipping, and top support questions explicitly.",
-      "Use AI website import on Pro+ to seed knowledge, then edit anything that looks off.",
+      "Use AI website import on Pro+ to seed knowledge and store full site content for chat.",
+      "Re-import from your website URL after site updates so answers stay current.",
       "Review Unanswered Questions weekly and turn gaps into new knowledge items.",
     ],
     href: "/dashboard/unanswered",

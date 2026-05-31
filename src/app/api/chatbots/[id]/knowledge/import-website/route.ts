@@ -5,6 +5,7 @@ import { websiteKnowledgeImportSchema } from "@/lib/validations";
 import { logger } from "@/lib/logger";
 import { planContextFromProfile } from "@/lib/plans";
 import { extractWebsiteContent } from "@/services/knowledge-from-website";
+import { persistWebsiteCorpus } from "@/services/website-corpus";
 import { enforceLeadCaptureAccess } from "@/services/plan-enforcement";
 import { scrapeWebsite } from "@/services/website-scraper";
 
@@ -57,6 +58,7 @@ export async function POST(request: Request, { params }: RouteParams) {
       scrapeResult.pages,
       chatbot.business_name
     );
+    await persistWebsiteCorpus(id, scrapeResult.pages);
 
     let imported = 0;
     let businessDescription = chatbot.business_description ?? "";

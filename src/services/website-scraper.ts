@@ -2,8 +2,8 @@ import { assertSafePublicUrl, normalizeWebsiteUrl } from "@/lib/url-safety";
 
 const FETCH_TIMEOUT_MS = 12_000;
 const MAX_HTML_BYTES = 500_000;
-const MAX_PAGES = 5;
-const MAX_TEXT_CHARS = 14_000;
+const MAX_PAGES = 8;
+const MAX_TEXT_CHARS = 24_000;
 const USER_AGENT = "QuimblyBot/1.0 (+https://quimbly.com; knowledge-import)";
 
 export interface ScrapedPage {

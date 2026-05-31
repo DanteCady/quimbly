@@ -4,6 +4,7 @@ import { aiChatbotSetupSchema } from "@/lib/validations";
 import { logger } from "@/lib/logger";
 import { planContextFromProfile } from "@/lib/plans";
 import { extractWebsiteContent } from "@/services/knowledge-from-website";
+import { persistWebsiteCorpus } from "@/services/website-corpus";
 import { enforceLeadCaptureAccess } from "@/services/plan-enforcement";
 import { canCreateChatbot } from "@/services/usage";
 import { scrapeWebsite } from "@/services/website-scraper";
@@ -74,6 +75,8 @@ export async function POST(request: Request) {
       logger.error("AI chatbot setup insert failed", insertError);
       return jsonError("Failed to create chatbot", 500);
     }
+
+    await persistWebsiteCorpus(chatbot.id, scrapeResult.pages);
 
     let knowledgeImported = 0;
     if (extracted.items.length > 0) {
