@@ -13,19 +13,22 @@ export function PricingSection({ showHeading = true }: { showHeading?: boolean }
         {showHeading && (
           <Reveal>
             <h2 className="section-heading">
-              Plans that <span className="gradient-text">scale with you</span>
+              One chatbot for your business.{" "}
+              <span className="gradient-text">Upgrade when you grow.</span>
             </h2>
-            <p className="body-lg mt-3 max-w-xl">
-              Start with one bot. Add templates, licensing, and client workspaces when you&apos;re
-              ready.
+            <p className="body-lg mt-3 max-w-2xl">
+              Free, Starter, and Pro all include one chatbot for your website. Move up for
+              more messages, lead capture, and insights—or choose Creator and Agency when
+              you&apos;re building for clients.
             </p>
           </Reveal>
         )}
 
-        <Stagger className={cn("grid gap-3 lg:grid-cols-4", showHeading && "section-inset")}>
+        <Stagger className={cn("grid gap-3 md:grid-cols-2 xl:grid-cols-5", showHeading && "section-inset")}>
           {PLAN_ORDER.map((planId) => {
             const plan = PLANS[planId];
             const featured = planId === "pro";
+            const isFree = plan.price === 0;
             return (
               <StaggerItem key={planId}>
                 <div
@@ -41,10 +44,20 @@ export function PricingSection({ showHeading = true }: { showHeading?: boolean }
                       Popular
                     </span>
                   )}
-                  <h3 className="font-display font-semibold">{plan.name}</h3>
-                  <p className="mt-3 font-display text-4xl font-semibold tracking-tight">
-                    ${plan.price}
-                    <span className="text-base font-normal text-q-muted">/mo</span>
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-q-purple">
+                    {plan.audience}
+                  </p>
+                  <h3 className="mt-1 font-display font-semibold">{plan.name}</h3>
+                  <p className="mt-1 text-sm leading-snug text-q-muted">{plan.summary}</p>
+                  <p className="mt-4 font-display text-4xl font-semibold tracking-tight">
+                    {isFree ? (
+                      "Free"
+                    ) : (
+                      <>
+                        ${plan.price}
+                        <span className="text-base font-normal text-q-muted">/mo</span>
+                      </>
+                    )}
                   </p>
                   <ul className="mt-4 flex-1 space-y-2">
                     {plan.features.map((f) => (
@@ -55,13 +68,13 @@ export function PricingSection({ showHeading = true }: { showHeading?: boolean }
                     ))}
                   </ul>
                   <Link
-                    href={`/signup?plan=${planId}`}
+                    href={isFree ? "/signup" : `/signup?plan=${planId}`}
                     className={cn(
                       "mt-6 flex h-11 items-center justify-center rounded-full text-sm font-medium",
-                      featured ? "btn-brand" : "btn-outline"
+                      featured || isFree ? "btn-brand" : "btn-outline"
                     )}
                   >
-                    Get {plan.name}
+                    {isFree ? "Start free" : `Get ${plan.name}`}
                   </Link>
                 </div>
               </StaggerItem>

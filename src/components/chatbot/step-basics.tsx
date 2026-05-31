@@ -4,6 +4,8 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Chatbot, ChatbotGoal } from "@/types/database";
 import { updateChatbotBasics } from "@/lib/actions/chatbot";
+import { WebsiteAutoCapture } from "@/components/chatbot/website-auto-capture";
+import { PlanUpgradeCard } from "@/components/dashboard/plan-upgrade-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -29,9 +31,14 @@ const GOALS: { value: ChatbotGoal; label: string }[] = [
 interface StepBasicsProps {
   chatbot: Chatbot;
   chatbotId: string;
+  websiteImportAllowed: boolean;
 }
 
-export function StepBasics({ chatbot, chatbotId }: StepBasicsProps) {
+export function StepBasics({
+  chatbot,
+  chatbotId,
+  websiteImportAllowed,
+}: StepBasicsProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [form, setForm] = useState({
@@ -57,6 +64,26 @@ export function StepBasics({ chatbot, chatbotId }: StepBasicsProps) {
 
   return (
     <form onSubmit={handleSubmit} className="mx-auto max-w-xl space-y-6">
+      {websiteImportAllowed ? (
+        <WebsiteAutoCapture
+          chatbotId={chatbotId}
+          websiteUrl={form.website_url || chatbot.website_url}
+          scope="description"
+          onDescriptionCaptured={({ businessDescription, websiteUrl }) => {
+            setForm((current) => ({
+              ...current,
+              business_description: businessDescription,
+              website_url: websiteUrl,
+            }));
+          }}
+        />
+      ) : (
+        <PlanUpgradeCard
+          title="Auto-fill business description (Pro)"
+          description="Scan your website with AI and generate a factual business description automatically."
+        />
+      )}
+
       <div className="space-y-2">
         <Label htmlFor="name">Chatbot name</Label>
         <Input

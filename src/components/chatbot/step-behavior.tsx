@@ -5,10 +5,8 @@ import { useRouter } from "next/navigation";
 import type { BotTone, Chatbot } from "@/types/database";
 import { updateChatbotBehavior } from "@/lib/actions/chatbot";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -29,22 +27,14 @@ const TONES: { value: BotTone; label: string }[] = [
 interface StepBehaviorProps {
   chatbot: Chatbot;
   chatbotId: string;
-  leadCaptureAllowed: boolean;
 }
 
-export function StepBehavior({
-  chatbot,
-  chatbotId,
-  leadCaptureAllowed,
-}: StepBehaviorProps) {
+export function StepBehavior({ chatbot, chatbotId }: StepBehaviorProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [form, setForm] = useState({
     tone: chatbot.tone,
     fallback_message: chatbot.fallback_message,
-    lead_capture_enabled: leadCaptureAllowed && chatbot.lead_capture_enabled,
-    lead_capture_prompt: chatbot.lead_capture_prompt ?? "",
-    escalation_email: chatbot.escalation_email ?? "",
   });
 
   function handleSubmit(e: React.FormEvent) {
@@ -62,6 +52,12 @@ export function StepBehavior({
 
   return (
     <form onSubmit={handleSubmit} className="mx-auto max-w-xl space-y-6">
+      <div>
+        <h3 className="text-sm font-semibold">Conversation behavior</h3>
+        <p className="text-sm text-muted-foreground">
+          How your bot speaks and responds when it doesn&apos;t know an answer.
+        </p>
+      </div>
       <div className="space-y-2">
         <Label>Conversation tone</Label>
         <Select
@@ -91,52 +87,12 @@ export function StepBehavior({
           }
           required
         />
+        <p className="text-xs text-muted-foreground">
+          Shown when the bot can&apos;t answer from your knowledge. Pair with
+          in-chat lead capture in Appearance (Pro) to collect follow-ups.
+        </p>
       </div>
-      {leadCaptureAllowed && (
-        <>
-          <div className="flex items-center justify-between rounded-lg border p-4">
-            <div>
-              <Label htmlFor="lead_capture">Lead capture</Label>
-              <p className="text-sm text-muted-foreground">
-                Collect visitor contact info during conversations
-              </p>
-            </div>
-            <Switch
-              id="lead_capture"
-              checked={form.lead_capture_enabled}
-              onCheckedChange={(v) =>
-                setForm({ ...form, lead_capture_enabled: v })
-              }
-            />
-          </div>
-          {form.lead_capture_enabled && (
-            <>
-              <div className="space-y-2">
-                <Label htmlFor="lead_capture_prompt">Lead capture prompt</Label>
-                <Input
-                  id="lead_capture_prompt"
-                  value={form.lead_capture_prompt}
-                  onChange={(e) =>
-                    setForm({ ...form, lead_capture_prompt: e.target.value })
-                  }
-                  placeholder="Can I get your email to follow up?"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="escalation_email">Escalation email</Label>
-                <Input
-                  id="escalation_email"
-                  type="email"
-                  value={form.escalation_email}
-                  onChange={(e) =>
-                    setForm({ ...form, escalation_email: e.target.value })
-                  }
-                />
-              </div>
-            </>
-          )}
-        </>
-      )}
+
       <Button type="submit" disabled={pending}>
         {pending ? "Saving..." : "Continue to Publish"}
       </Button>

@@ -2,9 +2,11 @@ import { createServiceClient } from "@/lib/supabase/admin";
 import { jsonError, jsonOk, parseJsonBody } from "@/lib/api-utils";
 import { leadRequestSchema } from "@/lib/validations";
 import { logger } from "@/lib/logger";
+import { mapPreChatSubmission, normalizePreChatFields } from "@/lib/pre-chat-form";
+import { planContextFromProfile } from "@/lib/plans";
 import { enforceLeadCaptureAccess } from "@/services/plan-enforcement";
 import { notifyLeadCaptured } from "@/services/email";
-import type { PlanId } from "@/types/database";
+import type { PreChatFormField } from "@/types/database";
 
 export async function POST(request: Request) {
   try {
@@ -15,30 +17,74 @@ export async function POST(request: Request) {
 
     const { data: chatbot, error: chatbotError } = await supabase
       .from("chatbots")
-      .select("id, user_id, name, lead_capture_enabled, escalation_email")
-      .eq("id", data.chatbotId)
+      .select(
+        "id, user_id, name, lead_capture_enabled, pre_chat_gate_enabled, pre_chat_gate_fields, escalation_email"
+      )
+      .eq("id", data!.chatbotId)
       .single();
 
     if (chatbotError || !chatbot) {
       return jsonError("Chatbot not found", 404);
     }
 
-    if (!chatbot.lead_capture_enabled) {
+    const isPreChat = data!.source === "pre_chat_gate";
+    if (isPreChat && !chatbot.pre_chat_gate_enabled) {
+      return jsonError("Pre-chat lead form is not enabled for this chatbot", 403);
+    }
+    if (!isPreChat && !chatbot.lead_capture_enabled) {
       return jsonError("Lead capture is not enabled for this chatbot", 403);
     }
 
     const { data: profile } = await supabase
       .from("profiles")
-      .select("plan")
+      .select("plan, email")
       .eq("id", chatbot.user_id)
       .single();
 
     try {
-      enforceLeadCaptureAccess((profile?.plan ?? "starter") as PlanId);
+      enforceLeadCaptureAccess(
+        profile
+          ? planContextFromProfile(profile)
+          : { plan: "free", email: null }
+      );
     } catch (planErr) {
       const message =
         planErr instanceof Error ? planErr.message : "Plan limit reached";
       return jsonError(message, 403);
+    }
+
+    let name = data!.name;
+    let email = data!.email;
+    let phone = data!.phone;
+    let message = data!.message;
+    let metadata: Record<string, string> = {};
+
+    if (isPreChat) {
+      const fields = normalizePreChatFields(
+        (chatbot.pre_chat_gate_fields ?? []) as PreChatFormField[]
+      );
+      const values = data!.fields ?? {};
+
+      for (const field of fields) {
+        if (field.required && !values[field.id]?.trim()) {
+          return jsonError(`${field.label} is required`, 400);
+        }
+      }
+
+      const mapped = mapPreChatSubmission(fields, values);
+      if (!mapped.email) {
+        return jsonError("An email field is required in the pre-chat form", 400);
+      }
+
+      name = mapped.name;
+      email = mapped.email;
+      phone = mapped.phone;
+      message = mapped.message;
+      metadata = mapped.metadata;
+    } else {
+      if (!name || !email) {
+        return jsonError("Name and email are required", 400);
+      }
     }
 
     const { data: lead, error: insertError } = await supabase
@@ -46,12 +92,13 @@ export async function POST(request: Request) {
       .insert({
         chatbot_id: chatbot.id,
         user_id: chatbot.user_id,
-        conversation_id: data.conversationId ?? null,
-        name: data.name,
-        email: data.email,
-        phone: data.phone ?? null,
-        message: data.message ?? null,
-        source: "widget",
+        conversation_id: data!.conversationId ?? null,
+        name,
+        email,
+        phone: phone ?? null,
+        message: message ?? null,
+        source: isPreChat ? "pre_chat_gate" : "widget",
+        metadata,
       })
       .select("id")
       .single();
@@ -62,8 +109,8 @@ export async function POST(request: Request) {
     }
 
     await notifyLeadCaptured({
-      name: data.name,
-      email: data.email,
+      name,
+      email,
       chatbotName: chatbot.name,
       escalationEmail: chatbot.escalation_email,
     });

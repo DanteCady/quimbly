@@ -7,6 +7,11 @@ export interface ExtractedKnowledgeItem {
   content: string;
 }
 
+export interface ExtractedWebsiteContent {
+  businessDescription: string;
+  items: ExtractedKnowledgeItem[];
+}
+
 const MAX_ITEMS = 12;
 
 let client: OpenAI | null = null;
@@ -27,10 +32,10 @@ function buildSourceDocument(pages: ScrapedPage[]): string {
     .join("\n\n---\n\n");
 }
 
-export async function extractKnowledgeFromPages(
+export async function extractWebsiteContent(
   pages: ScrapedPage[],
   businessName: string
-): Promise<ExtractedKnowledgeItem[]> {
+): Promise<ExtractedWebsiteContent> {
   if (!process.env.OPENAI_API_KEY) {
     throw new Error("OpenAI is not configured");
   }
@@ -46,14 +51,21 @@ export async function extractKnowledgeFromPages(
     messages: [
       {
         role: "system",
-        content: `You extract factual business knowledge for a customer-support chatbot.
-Return JSON: { "items": [{ "title": string, "content": string }] }
+        content: `You extract factual business information for a customer-support chatbot from website content.
+Return JSON: {
+  "businessDescription": string,
+  "items": [{ "title": string, "content": string }]
+}
 
-Rules:
+Rules for businessDescription:
+- Write 2-4 sentences summarizing what the business does, who it serves, and key services — using ONLY facts from the source.
+- Plain text, no bullet points. Suitable for the chatbot "Business description" field.
+
+Rules for items:
 - Create ${MAX_ITEMS} or fewer concise knowledge entries.
 - Use ONLY facts explicitly present in the source pages. Do not invent pricing, policies, or guarantees.
 - Each title should be a short topic label (e.g. "Business hours", "Services offered").
-- Each content field should be 1-4 sentences of plain text, suitable for a chatbot knowledge base.
+- Each content field should be 1-4 sentences of plain text.
 - Skip navigation boilerplate, cookie banners, and generic marketing fluff.
 - Prefer practical details customers ask about: services, hours, location, contact, pricing language (if stated), policies, process, and FAQs.`,
       },
@@ -70,7 +82,16 @@ Rules:
   }
 
   try {
-    const parsed = JSON.parse(raw) as { items?: ExtractedKnowledgeItem[] };
+    const parsed = JSON.parse(raw) as {
+      businessDescription?: string;
+      items?: ExtractedKnowledgeItem[];
+    };
+
+    const businessDescription =
+      typeof parsed.businessDescription === "string"
+        ? parsed.businessDescription.trim().slice(0, 5000)
+        : "";
+
     const items = (parsed.items ?? [])
       .filter(
         (item) =>
@@ -85,13 +106,28 @@ Rules:
         content: item.content.trim().slice(0, 10_000),
       }));
 
-    if (items.length === 0) {
-      throw new Error("No knowledge could be extracted from that website");
+    if (!businessDescription && items.length === 0) {
+      throw new Error("No content could be extracted from that website");
     }
 
-    return items;
+    return { businessDescription, items };
   } catch (error) {
-    logger.error("Failed to parse website knowledge extraction", error);
-    throw new Error("Failed to parse extracted knowledge");
+    if (error instanceof Error && error.message.includes("No content could")) {
+      throw error;
+    }
+    logger.error("Failed to parse website content extraction", error);
+    throw new Error("Failed to parse extracted website content");
   }
+}
+
+/** @deprecated Use extractWebsiteContent */
+export async function extractKnowledgeFromPages(
+  pages: ScrapedPage[],
+  businessName: string
+): Promise<ExtractedKnowledgeItem[]> {
+  const { items } = await extractWebsiteContent(pages, businessName);
+  if (items.length === 0) {
+    throw new Error("No knowledge could be extracted from that website");
+  }
+  return items;
 }

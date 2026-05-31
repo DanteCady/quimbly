@@ -15,20 +15,42 @@ import {
 } from "@/components/ui/card";
 import { toast } from "sonner";
 
-interface WebsiteKnowledgeImportProps {
+type WebsiteAutoCaptureScope = "all" | "knowledge" | "description";
+
+interface WebsiteAutoCaptureProps {
   chatbotId: string;
   websiteUrl?: string | null;
+  /** What to extract: description only (Basics), knowledge only, or both. */
+  scope?: WebsiteAutoCaptureScope;
+  onDescriptionCaptured?: (payload: {
+    businessDescription: string;
+    websiteUrl: string;
+  }) => void;
 }
 
-export function WebsiteKnowledgeImport({
+export function WebsiteAutoCapture({
   chatbotId,
   websiteUrl: savedWebsiteUrl,
-}: WebsiteKnowledgeImportProps) {
+  scope = "all",
+  onDescriptionCaptured,
+}: WebsiteAutoCaptureProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [overrideUrl, setOverrideUrl] = useState<string | null>(null);
   const websiteUrl = overrideUrl ?? savedWebsiteUrl ?? "";
   const isFromBasics = Boolean(savedWebsiteUrl && overrideUrl === null);
+
+  const title =
+    scope === "description"
+      ? "Auto-fill business description"
+      : "Auto-capture from website";
+
+  const description =
+    scope === "description"
+      ? "Scan your site and generate a factual business description from your public pages."
+      : isFromBasics
+        ? "Using the website URL from your Basics step."
+        : "We scan your site and use AI to extract a business description and knowledge your bot can use.";
 
   function handleImport(e: React.FormEvent) {
     e.preventDefault();
@@ -44,23 +66,50 @@ export function WebsiteKnowledgeImport({
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ websiteUrl: websiteUrl.trim() }),
+            body: JSON.stringify({
+              websiteUrl: websiteUrl.trim(),
+              scope,
+            }),
           }
         );
 
         const payload = (await response.json()) as {
           success: boolean;
           error?: string;
-          data?: { imported: number; pagesScanned: number };
+          data?: {
+            imported: number;
+            pagesScanned: number;
+            businessDescription?: string;
+            websiteUrl?: string;
+          };
         };
 
         if (!response.ok || !payload.success) {
           throw new Error(payload.error ?? "Import failed");
         }
 
-        toast.success(
-          `Imported ${payload.data?.imported ?? 0} knowledge items from ${payload.data?.pagesScanned ?? 0} page(s)`
-        );
+        const data = payload.data;
+        if (scope === "description") {
+          toast.success("Business description generated from your website");
+        } else if (data?.imported) {
+          const parts = [`Imported ${data.imported} knowledge item(s)`];
+          if (data.businessDescription) {
+            parts.push("updated business description");
+          }
+          toast.success(`${parts.join(" and ")} from ${data.pagesScanned ?? 0} page(s)`);
+        } else if (data?.businessDescription) {
+          toast.success("Updated business description from your website");
+        } else {
+          toast.success(`Scanned ${data?.pagesScanned ?? 0} page(s)`);
+        }
+
+        if (data?.businessDescription && onDescriptionCaptured) {
+          onDescriptionCaptured({
+            businessDescription: data.businessDescription,
+            websiteUrl: data.websiteUrl ?? websiteUrl.trim(),
+          });
+        }
+
         router.refresh();
       } catch (error) {
         toast.error(
@@ -78,21 +127,17 @@ export function WebsiteKnowledgeImport({
             <Globe className="h-4 w-4" />
           </div>
           <div>
-            <CardTitle className="text-base">Auto-capture from website</CardTitle>
-            <CardDescription>
-              {isFromBasics
-                ? "Using the website URL from your Basics step."
-                : "We scan your site and use AI to extract knowledge your bot can use."}
-            </CardDescription>
+            <CardTitle className="text-base">{title}</CardTitle>
+            <CardDescription>{description}</CardDescription>
           </div>
         </div>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleImport} className="space-y-3">
           <div className="space-y-2">
-            <Label htmlFor="import-website-url">Website URL</Label>
+            <Label htmlFor={`import-website-url-${scope}`}>Website URL</Label>
             <Input
-              id="import-website-url"
+              id={`import-website-url-${scope}`}
               type="url"
               placeholder="https://yourbusiness.com"
               value={websiteUrl}
@@ -114,7 +159,9 @@ export function WebsiteKnowledgeImport({
             ) : (
               <>
                 <Sparkles className="mr-2 h-4 w-4" />
-                Scan website with AI
+                {scope === "description"
+                  ? "Generate description"
+                  : "Scan website with AI"}
               </>
             )}
           </Button>
@@ -122,4 +169,11 @@ export function WebsiteKnowledgeImport({
       </CardContent>
     </Card>
   );
+}
+
+/** Knowledge step — full website import. */
+export function WebsiteKnowledgeImport(
+  props: Omit<WebsiteAutoCaptureProps, "scope">
+) {
+  return <WebsiteAutoCapture {...props} scope="all" />;
 }

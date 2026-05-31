@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Check } from "lucide-react";
 import { getProfile } from "@/lib/supabase/server";
 import { getMonthlyMessageUsage } from "@/services/usage";
-import { PLANS, PLAN_ORDER, getPlan } from "@/lib/plans";
+import { isDemoEmail } from "@/lib/demo-account";
+import { PLANS, PLAN_ORDER, planContextFromProfile, resolvePlan } from "@/lib/plans";
 import { formatNumber } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,16 +27,24 @@ export default async function BillingPage({
   if (!profile) return null;
 
   const params = await searchParams;
-  const currentPlan = getPlan(profile.plan);
+  const currentPlan = resolvePlan(planContextFromProfile(profile));
+  const isDemo = isDemoEmail(profile.email);
   const messagesUsed = await getMonthlyMessageUsage(profile.id);
-  const usagePercent = Math.min(
-    100,
-    (messagesUsed / currentPlan.messagesPerMonth) * 100
-  );
+  const unlimitedMessages = !Number.isFinite(currentPlan.messagesPerMonth);
+  const usagePercent = unlimitedMessages
+    ? 0
+    : Math.min(100, (messagesUsed / currentPlan.messagesPerMonth) * 100);
 
   return (
     <div className="space-y-8">
-      {params.upgrade && (
+      {isDemo && (
+        <div className="rounded-lg border border-dashed bg-muted/30 p-4 text-sm text-muted-foreground">
+          Demo account — full platform access with no usage limits for local
+          testing.
+        </div>
+      )}
+
+      {params.upgrade && !isDemo && (
         <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm">
           Upgrade your plan to unlock{" "}
           <span className="font-medium">{params.upgrade}</span> features.
@@ -60,17 +69,19 @@ export default async function BillingPage({
               <span>Messages this month</span>
               <span>
                 {formatNumber(messagesUsed)} /{" "}
-                {formatNumber(currentPlan.messagesPerMonth)}
+                {unlimitedMessages
+                  ? "Unlimited"
+                  : formatNumber(currentPlan.messagesPerMonth)}
               </span>
             </div>
-            <Progress value={usagePercent} />
+            {!unlimitedMessages && <Progress value={usagePercent} />}
           </div>
         </CardContent>
       </Card>
 
       <div>
         <h3 className="mb-4 text-lg font-semibold">Available plans</h3>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
           {PLAN_ORDER.map((planId) => {
             const plan = PLANS[planId];
             const isCurrent = planId === profile.plan;
@@ -88,8 +99,16 @@ export default async function BillingPage({
                     <CardTitle className="text-lg">{plan.name}</CardTitle>
                     {isCurrent && <Badge variant="secondary">Current</Badge>}
                   </div>
-                  <CardDescription className="text-2xl font-bold text-foreground">
-                    {plan.priceLabel}
+                  <CardDescription className="space-y-1">
+                    <span className="block text-xs font-medium uppercase tracking-wide text-primary">
+                      {plan.audience}
+                    </span>
+                    <span className="block text-sm font-normal text-muted-foreground">
+                      {plan.summary}
+                    </span>
+                    <span className="block text-2xl font-bold text-foreground">
+                      {plan.priceLabel}
+                    </span>
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="flex-1">

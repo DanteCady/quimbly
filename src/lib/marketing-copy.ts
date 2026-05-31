@@ -13,7 +13,7 @@ export const heroCopy = {
 export const heroTrustPills = [
   "5-min setup",
   "No code required",
-  "From $19/mo",
+  "Start free",
 ] as const;
 
 export const heroStats = [
@@ -89,7 +89,7 @@ export const fitCopy = {
     items: [
       "You run a small business and answer the same questions in email or DMs",
       "You want a chatbot live on your website today—not after a quarter-long rollout",
-      "Your budget is self-serve ($19–$199/mo), not a six-figure annual contract",
+      "Your budget is self-serve (free to $199/mo), not a six-figure annual contract",
       "You're an agency packaging niche FAQ bots for clients with templates and licensing",
       "You need honest answers from your knowledge—not AI that guesses about pricing or policy",
     ],
@@ -247,6 +247,14 @@ export const faqs = [
   {
     q: "Does it work on my website platform?",
     a: "If you can paste a script tag, yes—WordPress, Shopify, Webflow, Framer, Squarespace, or custom HTML.",
+  },
+  {
+    q: "Do I need more than one chatbot?",
+    a: "Usually not. Free, Starter, and Pro each include one chatbot for your website—upgrade for message volume, lead capture, and conversation history. Creator and Agency add multiple bots when you're selling templates or managing client accounts.",
+  },
+  {
+    q: "What is the visual template builder?",
+    a: "Creator and Agency plans include a drag-and-drop template builder. Arrange welcome, knowledge, lead capture, and publish steps once, then reuse that flow across client deployments.",
   },
   {
     q: "Can agencies resell bots to clients?",

@@ -1,4 +1,6 @@
 import { createServiceClient } from "@/lib/supabase/admin";
+import { planContextFromProfile, resolvePlan } from "@/lib/plans";
+import { normalizePreChatFields } from "@/lib/pre-chat-form";
 import { generateChatResponse } from "@/services/openai";
 import {
   checkMessageLimit,
@@ -43,7 +45,8 @@ async function loadKnowledge(chatbotId: string) {
     supabase
       .from("chatbot_knowledge_items")
       .select("*")
-      .eq("chatbot_id", chatbotId),
+      .eq("chatbot_id", chatbotId)
+      .order("sort_order", { ascending: true }),
     supabase
       .from("chatbots")
       .select("source_template_id")
@@ -105,12 +108,18 @@ export async function processChat(input: ChatInput): Promise<ChatResult> {
   const supabase = createServiceClient();
   const { data: profile } = await supabase
     .from("profiles")
-    .select("plan")
+    .select("plan, email")
     .eq("id", chatbot.user_id)
     .single();
 
-  const planId = (profile?.plan ?? "starter") as PlanId;
-  const limit = await checkMessageLimit(chatbot.user_id, planId);
+  const planContext = profile
+    ? planContextFromProfile({
+        plan: profile.plan,
+        email: profile.email,
+      })
+    : { plan: "free" as PlanId, email: null };
+
+  const limit = await checkMessageLimit(chatbot.user_id, planContext);
   if (!limit.allowed) {
     throw new Error("Monthly message limit reached");
   }
@@ -198,7 +207,7 @@ export async function getPublicChatbotConfig(chatbotId: string) {
   const { data } = await supabase
     .from("chatbots")
     .select(
-      "id, status, welcome_message, placeholder_text, primary_color, avatar_text, position, lead_capture_enabled, lead_capture_prompt, business_name, allowed_domains"
+      "id, user_id, status, welcome_message, placeholder_text, primary_color, avatar_text, position, lead_capture_enabled, lead_capture_prompt, pre_chat_gate_enabled, pre_chat_gate_title, pre_chat_gate_description, pre_chat_gate_fields, business_name, allowed_domains"
     )
     .eq("id", chatbotId)
     .single();
@@ -207,10 +216,51 @@ export async function getPublicChatbotConfig(chatbotId: string) {
 
   if (data.status !== "live") {
     if (process.env.NODE_ENV === "development") {
-      return { kind: "ok" as const, config: data };
+      return {
+        kind: "ok" as const,
+        config: await sanitizePublicConfig(data),
+      };
     }
     return { kind: "draft" as const };
   }
 
-  return { kind: "ok" as const, config: data };
+  return {
+    kind: "ok" as const,
+    config: await sanitizePublicConfig(data),
+  };
+}
+
+async function sanitizePublicConfig(
+  chatbot: Record<string, unknown> & { user_id: string }
+) {
+  const supabase = createServiceClient();
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("plan, email")
+    .eq("id", chatbot.user_id)
+    .single();
+
+  const plan = resolvePlan(
+    profile
+      ? planContextFromProfile({
+          plan: profile.plan,
+          email: profile.email,
+        })
+      : { plan: "free", email: null }
+  );
+  const { user_id: _ownerId, ...config } = chatbot;
+
+  if (!plan.leadCapture) {
+    config.lead_capture_enabled = false;
+    config.pre_chat_gate_enabled = false;
+    config.pre_chat_gate_fields = [];
+  } else if (config.pre_chat_gate_enabled) {
+    config.pre_chat_gate_fields = normalizePreChatFields(
+      config.pre_chat_gate_fields as Parameters<
+        typeof normalizePreChatFields
+      >[0]
+    );
+  }
+
+  return config;
 }

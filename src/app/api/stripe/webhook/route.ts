@@ -57,7 +57,7 @@ export async function POST(request: Request) {
           if (userId) {
             await supabase
               .from("profiles")
-              .update({ plan: "starter" as PlanId })
+              .update({ plan: "free" as PlanId })
               .eq("id", userId);
             await supabase
               .from("subscriptions")

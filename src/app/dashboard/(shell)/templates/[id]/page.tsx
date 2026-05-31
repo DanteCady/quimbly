@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { Key, Pencil } from "lucide-react";
+import { Key, LayoutTemplate, Pencil } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/supabase/server";
-import { getPlan } from "@/lib/plans";
+import { planContextFromProfile, resolvePlan } from "@/lib/plans";
 import { formatDate } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,7 +25,7 @@ export default async function TemplateDetailPage({
   const profile = await getProfile();
   if (!profile) return null;
 
-  const plan = getPlan(profile.plan);
+  const plan = resolvePlan(planContextFromProfile(profile));
   if (!plan.templates) redirect("/dashboard/billing?upgrade=templates");
 
   const supabase = await createClient();
@@ -61,11 +61,40 @@ export default async function TemplateDetailPage({
             {tmpl.description ?? "No description"}
           </p>
         </div>
-        <Button variant="outline" size="sm" disabled>
-          <Pencil className="mr-2 h-4 w-4" />
-          Edit
-        </Button>
+        {plan.visualBuilder ? (
+          <Button variant="outline" size="sm" asChild>
+            <Link href={`/dashboard/templates/${id}/builder`}>
+              <Pencil className="mr-2 h-4 w-4" />
+              Edit layout
+            </Link>
+          </Button>
+        ) : (
+          <Button variant="outline" size="sm" disabled>
+            <Pencil className="mr-2 h-4 w-4" />
+            Edit layout
+          </Button>
+        )}
       </div>
+
+      {plan.visualBuilder && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <LayoutTemplate className="h-4 w-4" />
+              Visual template builder
+            </CardTitle>
+            <CardDescription>
+              Drag and drop the setup flow your clients follow when deploying this
+              template.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button asChild>
+              <Link href={`/dashboard/templates/${id}/builder`}>Open builder</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Card>

@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/supabase/server";
-import { getPlan } from "@/lib/plans";
+import { planContextFromProfile, resolvePlan } from "@/lib/plans";
 import { BuilderSteps } from "@/components/chatbot/builder-steps";
 import { StepBasics } from "@/components/chatbot/step-basics";
 import { StepKnowledge } from "@/components/chatbot/step-knowledge";
@@ -34,7 +34,7 @@ export default async function ChatbotBuilderPage({
 
   if (!chatbot) notFound();
   const bot = chatbot as Chatbot;
-  const plan = getPlan(profile.plan);
+  const plan = resolvePlan(planContextFromProfile(profile));
 
   let knowledge: ChatbotKnowledgeItem[] = [];
   if (step === 2) {
@@ -42,7 +42,7 @@ export default async function ChatbotBuilderPage({
       .from("chatbot_knowledge_items")
       .select("*")
       .eq("chatbot_id", id)
-      .order("created_at", { ascending: false });
+      .order("sort_order", { ascending: true });
     knowledge = (data ?? []) as ChatbotKnowledgeItem[];
   }
 
@@ -59,22 +59,30 @@ export default async function ChatbotBuilderPage({
 
       <BuilderSteps chatbotId={id} currentStep={step} />
 
-      {step === 1 && <StepBasics chatbot={bot} chatbotId={id} />}
+      {step === 1 && (
+        <StepBasics
+          chatbot={bot}
+          chatbotId={id}
+          websiteImportAllowed={plan.leadCapture}
+        />
+      )}
       {step === 2 && (
         <StepKnowledge
           chatbotId={id}
           items={knowledge}
           websiteUrl={bot.website_url}
+          websiteImportAllowed={plan.leadCapture}
         />
       )}
-      {step === 3 && <StepAppearance chatbot={bot} chatbotId={id} />}
-      {step === 4 && (
-        <StepBehavior
+      {step === 3 && (
+        <StepAppearance
           chatbot={bot}
           chatbotId={id}
           leadCaptureAllowed={plan.leadCapture}
+          removeBrandingAllowed={plan.removeBranding}
         />
       )}
+      {step === 4 && <StepBehavior chatbot={bot} chatbotId={id} />}
       {step === 5 && <StepPublish chatbot={bot} chatbotId={id} />}
     </div>
   );

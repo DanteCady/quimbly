@@ -1,8 +1,8 @@
 import { jsonError, jsonOk, parseJsonBody, requireAuth } from "@/lib/api-utils";
 import { chatbotBasicsSchema } from "@/lib/validations";
 import { logger } from "@/lib/logger";
+import { planContextFromProfile } from "@/lib/plans";
 import { canCreateChatbot } from "@/services/usage";
-import type { PlanId } from "@/types/database";
 
 export async function GET() {
   try {
@@ -34,12 +34,16 @@ export async function POST(request: Request) {
 
     const { data: profile } = await auth.supabase
       .from("profiles")
-      .select("plan")
+      .select("plan, email")
       .eq("id", auth.user!.id)
       .single();
 
-    const planId = (profile?.plan ?? "starter") as PlanId;
-    const limit = await canCreateChatbot(auth.user!.id, planId);
+    const limit = await canCreateChatbot(
+      auth.user!.id,
+      profile
+        ? planContextFromProfile(profile)
+        : { plan: "free", email: auth.user!.email ?? null }
+    );
 
     if (!limit.allowed) {
       return jsonError(

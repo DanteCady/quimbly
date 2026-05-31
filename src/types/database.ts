@@ -1,4 +1,4 @@
-export type PlanId = "starter" | "pro" | "creator" | "agency";
+export type PlanId = "free" | "starter" | "pro" | "creator" | "agency";
 
 export type ChatbotStatus = "draft" | "live";
 export type ChatbotGoal =
@@ -19,6 +19,17 @@ export type TemplateVisibility = "private" | "shareable" | "licensable";
 export type LicenseStatus = "pending" | "active" | "canceled";
 export type MessageRole = "user" | "assistant" | "system";
 export type ConversationStatus = "active" | "closed";
+export type PreChatFieldType = "text" | "email" | "phone" | "textarea";
+export type PreChatFieldMapsTo = "name" | "email" | "phone" | "message" | null;
+
+export interface PreChatFormField {
+  id: string;
+  label: string;
+  type: PreChatFieldType;
+  required: boolean;
+  placeholder?: string;
+  mapsTo: PreChatFieldMapsTo;
+}
 
 export interface Profile {
   id: string;
@@ -52,6 +63,10 @@ export interface Chatbot {
   fallback_message: string;
   lead_capture_enabled: boolean;
   lead_capture_prompt: string | null;
+  pre_chat_gate_enabled: boolean;
+  pre_chat_gate_title: string;
+  pre_chat_gate_description: string | null;
+  pre_chat_gate_fields: PreChatFormField[];
   escalation_email: string | null;
   status: ChatbotStatus;
   is_template_based: boolean;
@@ -67,6 +82,7 @@ export interface ChatbotKnowledgeItem {
   title: string;
   content: string;
   source_type: "manual" | "website" | "import";
+  sort_order: number;
   created_at: string;
   updated_at: string;
 }
@@ -116,8 +132,11 @@ export interface Lead {
   phone: string | null;
   message: string | null;
   source: string;
+  metadata: Record<string, unknown>;
   created_at: string;
 }
+
+import type { TemplateBlock } from "@/lib/template-builder";
 
 export interface BotTemplate {
   id: string;
@@ -135,6 +154,7 @@ export interface BotTemplate {
   default_primary_color: string;
   licensing_enabled: boolean;
   price_monthly: number | null;
+  builder_layout: TemplateBlock[];
   created_at: string;
   updated_at: string;
 }

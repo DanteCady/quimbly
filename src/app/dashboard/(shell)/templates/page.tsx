@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { FileText, Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/supabase/server";
-import { getPlan } from "@/lib/plans";
+import { planContextFromProfile, resolvePlan } from "@/lib/plans";
 import { formatDate } from "@/lib/utils";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { Badge } from "@/components/ui/badge";
@@ -21,7 +21,7 @@ export default async function TemplatesPage() {
   const profile = await getProfile();
   if (!profile) return null;
 
-  const plan = getPlan(profile.plan);
+  const plan = resolvePlan(planContextFromProfile(profile));
   if (!plan.templates) {
     redirect("/dashboard/billing?upgrade=templates");
   }

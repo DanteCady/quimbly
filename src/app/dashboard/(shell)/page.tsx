@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Bot, FileText, MessageSquare, Users, Zap } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/supabase/server";
-import { getPlan } from "@/lib/plans";
+import { planContextFromProfile, resolvePlan } from "@/lib/plans";
 import { getMonthlyMessageUsage } from "@/services/usage";
 import { formatDateTime, formatNumber } from "@/lib/utils";
 import { relationName } from "@/lib/supabase/helpers";
@@ -24,7 +24,7 @@ export default async function DashboardPage() {
   if (!profile) return null;
 
   const supabase = await createClient();
-  const plan = getPlan(profile.plan);
+  const plan = resolvePlan(planContextFromProfile(profile));
 
   const [
     chatbotsRes,

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/supabase/server";
-import { getPlan } from "@/lib/plans";
+import { planContextFromProfile, resolvePlan } from "@/lib/plans";
 import { formatDateTime } from "@/lib/utils";
 import { relationName } from "@/lib/supabase/helpers";
 import { Button } from "@/components/ui/button";
@@ -27,7 +27,7 @@ export default async function ConversationDetailPage({
   const profile = await getProfile();
   if (!profile) return null;
 
-  const plan = getPlan(profile.plan);
+  const plan = resolvePlan(planContextFromProfile(profile));
   const supabase = await createClient();
   const { data: conversation } = await supabase
     .from("conversations")

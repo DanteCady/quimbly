@@ -1,5 +1,4 @@
-import { getPlan } from "@/lib/plans";
-import type { PlanId } from "@/types/database";
+import { resolvePlan, type PlanContext } from "@/lib/plans";
 
 export class PlanLimitError extends Error {
   constructor(message: string) {
@@ -8,26 +7,34 @@ export class PlanLimitError extends Error {
   }
 }
 
-export function enforceTemplateAccess(planId: PlanId): void {
-  if (!getPlan(planId).templates) {
+export function enforceTemplateAccess(context: PlanContext): void {
+  if (!resolvePlan(context).templates) {
     throw new PlanLimitError("Your plan does not include bot templates.");
   }
 }
 
-export function enforceLicensingAccess(planId: PlanId): void {
-  if (!getPlan(planId).licensing) {
+export function enforceLicensingAccess(context: PlanContext): void {
+  if (!resolvePlan(context).licensing) {
     throw new PlanLimitError("Your plan does not include template licensing.");
   }
 }
 
-export function enforceClientWorkspaceAccess(planId: PlanId): void {
-  if (!getPlan(planId).clientWorkspaces) {
+export function enforceClientWorkspaceAccess(context: PlanContext): void {
+  if (!resolvePlan(context).clientWorkspaces) {
     throw new PlanLimitError("Your plan does not include client workspaces.");
   }
 }
 
-export function enforceLeadCaptureAccess(planId: PlanId): void {
-  if (!getPlan(planId).leadCapture) {
+export function enforceLeadCaptureAccess(context: PlanContext): void {
+  if (!resolvePlan(context).leadCapture) {
     throw new PlanLimitError("Lead capture requires a Pro plan or higher.");
+  }
+}
+
+export function enforceVisualBuilderAccess(context: PlanContext): void {
+  if (!resolvePlan(context).visualBuilder) {
+    throw new PlanLimitError(
+      "The visual template builder requires a Creator plan or higher."
+    );
   }
 }

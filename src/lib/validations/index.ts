@@ -11,11 +11,22 @@ export const chatRequestSchema = z.object({
 
 export const leadRequestSchema = z.object({
   chatbotId: z.string().uuid(),
-  name: z.string().min(1).max(200),
-  email: z.string().email(),
+  name: z.string().min(1).max(200).optional(),
+  email: z.string().email().optional(),
   phone: z.string().max(50).optional(),
   message: z.string().max(2000).optional(),
-  conversationId: z.string().uuid().optional(),
+  conversationId: z.string().uuid().nullish(),
+  source: z.enum(["widget", "pre_chat_gate"]).optional(),
+  fields: z.record(z.string(), z.string()).optional(),
+});
+
+export const preChatFormFieldSchema = z.object({
+  id: z.string().min(1).max(100),
+  label: z.string().min(1).max(100),
+  type: z.enum(["text", "email", "phone", "textarea"]),
+  required: z.boolean(),
+  placeholder: z.string().max(200).optional(),
+  mapsTo: z.enum(["name", "email", "phone", "message"]).nullable(),
 });
 
 export const chatbotBasicsSchema = z.object({
@@ -52,6 +63,10 @@ export const chatbotBehaviorSchema = z.object({
   fallback_message: z.string().min(1).max(500),
   lead_capture_enabled: z.boolean(),
   lead_capture_prompt: z.string().max(500).optional(),
+  pre_chat_gate_enabled: z.boolean(),
+  pre_chat_gate_title: z.string().min(1).max(200),
+  pre_chat_gate_description: z.string().max(500).optional(),
+  pre_chat_gate_fields: z.array(preChatFormFieldSchema),
   escalation_email: z.string().email().optional().or(z.literal("")),
 });
 
@@ -67,6 +82,7 @@ export const knowledgeItemSchema = z.object({
 
 export const websiteKnowledgeImportSchema = z.object({
   websiteUrl: z.string().url().max(2000),
+  scope: z.enum(["all", "knowledge", "description"]).default("all"),
 });
 
 export const closeConversationSchema = z.object({

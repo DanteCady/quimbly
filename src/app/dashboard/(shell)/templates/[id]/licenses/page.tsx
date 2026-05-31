@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, Key } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/supabase/server";
-import { getPlan } from "@/lib/plans";
+import { planContextFromProfile, resolvePlan } from "@/lib/plans";
 import { formatDateTime } from "@/lib/utils";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { Badge } from "@/components/ui/badge";
@@ -34,7 +34,7 @@ export default async function TemplateLicensesPage({
   const profile = await getProfile();
   if (!profile) return null;
 
-  const plan = getPlan(profile.plan);
+  const plan = resolvePlan(planContextFromProfile(profile));
   if (!plan.licensing) {
     redirect("/dashboard/billing?upgrade=licensing");
   }

@@ -1,8 +1,18 @@
 import type { PlanId } from "@/types/database";
+import { isDemoEmail } from "@/lib/demo-account";
+
+export interface PlanContext {
+  plan: PlanId;
+  email?: string | null;
+}
+
+export type PaidPlanId = Exclude<PlanId, "free">;
 
 export interface PlanConfig {
   id: PlanId;
   name: string;
+  audience: string;
+  summary: string;
   price: number;
   priceLabel: string;
   chatbots: number;
@@ -15,17 +25,20 @@ export interface PlanConfig {
   clientWorkspaces: boolean;
   whiteLabel: boolean;
   prioritySupport: boolean;
+  visualBuilder: boolean;
   features: string[];
 }
 
 export const PLANS: Record<PlanId, PlanConfig> = {
-  starter: {
-    id: "starter",
-    name: "Starter",
-    price: 19,
-    priceLabel: "$19/mo",
+  free: {
+    id: "free",
+    name: "Free",
+    audience: "Try it out",
+    summary: "Test Quimbly on your site before you commit.",
+    price: 0,
+    priceLabel: "Free",
     chatbots: 1,
-    messagesPerMonth: 500,
+    messagesPerMonth: 100,
     leadCapture: false,
     conversationHistory: false,
     templates: false,
@@ -34,19 +47,51 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     clientWorkspaces: false,
     whiteLabel: false,
     prioritySupport: false,
+    visualBuilder: false,
     features: [
-      "1 chatbot",
-      "500 messages/mo",
-      "Basic customization",
+      "1 chatbot for your website",
+      "100 messages/mo",
+      "Manual FAQs & knowledge",
+      "Drag to reorder knowledge",
+      "Widget embed",
+      "Quimbly branding",
+    ],
+  },
+  starter: {
+    id: "starter",
+    name: "Starter",
+    audience: "One business",
+    summary: "Everything you need to launch a chatbot on your site.",
+    price: 19,
+    priceLabel: "$19/mo",
+    chatbots: 1,
+    messagesPerMonth: 1000,
+    leadCapture: false,
+    conversationHistory: false,
+    templates: false,
+    licensing: false,
+    removeBranding: false,
+    clientWorkspaces: false,
+    whiteLabel: false,
+    prioritySupport: false,
+    visualBuilder: false,
+    features: [
+      "1 chatbot for your website",
+      "1,000 messages/mo",
+      "Custom colors & welcome message",
+      "Drag to reorder knowledge",
+      "Domain allowlist",
       "Quimbly branding",
     ],
   },
   pro: {
     id: "pro",
     name: "Pro",
+    audience: "Growing businesses",
+    summary: "Capture leads and see what visitors are asking.",
     price: 49,
     priceLabel: "$49/mo",
-    chatbots: 3,
+    chatbots: 1,
     messagesPerMonth: 5000,
     leadCapture: true,
     conversationHistory: true,
@@ -56,10 +101,13 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     clientWorkspaces: false,
     whiteLabel: false,
     prioritySupport: false,
+    visualBuilder: false,
     features: [
-      "3 chatbots",
+      "1 chatbot for your website",
       "5,000 messages/mo",
-      "Lead capture",
+      "Lead capture & pre-chat forms",
+      "Drag to reorder forms & knowledge",
+      "AI website import",
       "Conversation history",
       "Advanced customization",
     ],
@@ -67,9 +115,11 @@ export const PLANS: Record<PlanId, PlanConfig> = {
   creator: {
     id: "creator",
     name: "Creator",
+    audience: "Template sellers",
+    summary: "Build once, license niche bots to clients.",
     price: 99,
     priceLabel: "$99/mo",
-    chatbots: 10,
+    chatbots: 5,
     messagesPerMonth: 25000,
     leadCapture: true,
     conversationHistory: true,
@@ -79,18 +129,21 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     clientWorkspaces: false,
     whiteLabel: false,
     prioritySupport: false,
+    visualBuilder: true,
     features: [
-      "10 chatbots",
+      "5 chatbots for templates & niches",
       "25,000 messages/mo",
+      "Visual template builder",
       "Reusable bot templates",
       "License templates to clients",
-      "Client customization links",
       "Remove Quimbly branding",
     ],
   },
   agency: {
     id: "agency",
     name: "Agency",
+    audience: "Agencies & consultants",
+    summary: "Manage many clients from one workspace.",
     price: 199,
     priceLabel: "$199/mo+",
     chatbots: 50,
@@ -103,35 +156,89 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     clientWorkspaces: true,
     whiteLabel: true,
     prioritySupport: true,
+    visualBuilder: true,
     features: [
+      "50 chatbots across clients",
+      "100,000 messages/mo",
+      "Visual template builder",
       "Multi-client workspaces",
       "White-label-ready widgets",
-      "Template library",
-      "Client management",
       "Priority support",
     ],
   },
 };
 
-export const PLAN_ORDER: PlanId[] = ["starter", "pro", "creator", "agency"];
+export const DEMO_PLAN: PlanConfig = {
+  id: "agency",
+  name: "Demo",
+  audience: "Local testing",
+  summary: "Full platform access for development.",
+  price: 0,
+  priceLabel: "Full access",
+  chatbots: Number.POSITIVE_INFINITY,
+  messagesPerMonth: Number.POSITIVE_INFINITY,
+  leadCapture: true,
+  conversationHistory: true,
+  templates: true,
+  licensing: true,
+  removeBranding: true,
+  clientWorkspaces: true,
+  whiteLabel: true,
+  prioritySupport: true,
+  visualBuilder: true,
+  features: [
+    "Unlimited chatbots & messages",
+    "All Pro, Creator, and Agency features",
+    "Demo account — for local testing only",
+  ],
+};
+
+export const PLAN_ORDER: PlanId[] = ["free", "starter", "pro", "creator", "agency"];
+
+export const PAID_PLAN_ORDER: PaidPlanId[] = ["starter", "pro", "creator", "agency"];
+
+export function isPaidPlan(planId: PlanId): planId is PaidPlanId {
+  return planId !== "free";
+}
 
 export function getPlan(planId: string | null | undefined): PlanConfig {
   if (planId && planId in PLANS) return PLANS[planId as PlanId];
-  return PLANS.starter;
+  return PLANS.free;
+}
+
+export function resolvePlan(context: PlanContext | PlanId): PlanConfig {
+  if (typeof context === "string") {
+    return getPlan(context);
+  }
+  if (isDemoEmail(context.email)) {
+    return DEMO_PLAN;
+  }
+  return getPlan(context.plan);
+}
+
+export function planContextFromProfile(profile: {
+  plan: PlanId;
+  email: string;
+}): PlanContext {
+  return { plan: profile.plan, email: profile.email };
+}
+
+export function isWithinPlanLimit(used: number, limit: number): boolean {
+  return !Number.isFinite(limit) || used < limit;
 }
 
 export function canAccessFeature(
-  planId: PlanId,
+  context: PlanContext | PlanId,
   feature: keyof Omit<
     PlanConfig,
-    "id" | "name" | "price" | "priceLabel" | "chatbots" | "messagesPerMonth" | "features"
+    "id" | "name" | "audience" | "summary" | "price" | "priceLabel" | "chatbots" | "messagesPerMonth" | "features"
   >
 ): boolean {
-  return getPlan(planId)[feature];
+  return resolvePlan(context)[feature];
 }
 
-export function getStripePriceEnvKey(planId: PlanId): string {
-  const map: Record<PlanId, string> = {
+export function getStripePriceEnvKey(planId: PaidPlanId): string {
+  const map: Record<PaidPlanId, string> = {
     starter: "STRIPE_PRICE_STARTER",
     pro: "STRIPE_PRICE_PRO",
     creator: "STRIPE_PRICE_CREATOR",

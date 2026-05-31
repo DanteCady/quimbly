@@ -5,7 +5,14 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/supabase/server";
 import { canCreateChatbot } from "@/services/usage";
-import type { ChatbotGoal, BotTone, WidgetPosition } from "@/types/database";
+import { planContextFromProfile, resolvePlan } from "@/lib/plans";
+import { normalizePreChatFields } from "@/lib/pre-chat-form";
+import type {
+  ChatbotGoal,
+  BotTone,
+  WidgetPosition,
+  PreChatFormField,
+} from "@/types/database";
 
 const DEFAULTS = {
   name: "Untitled Chatbot",
@@ -26,7 +33,10 @@ export async function createDraftChatbot() {
   const profile = await getProfile();
   if (!profile) redirect("/login");
 
-  const limit = await canCreateChatbot(profile.id, profile.plan);
+  const limit = await canCreateChatbot(
+    profile.id,
+    planContextFromProfile(profile)
+  );
   if (!limit.allowed) {
     redirect("/dashboard/chatbots?limit=reached");
   }
@@ -77,10 +87,44 @@ export async function updateChatbotAppearance(
     primary_color: string;
     avatar_text: string;
     position: WidgetPosition;
+    lead_capture_enabled?: boolean;
+    lead_capture_prompt?: string;
+    pre_chat_gate_enabled?: boolean;
+    pre_chat_gate_title?: string;
+    pre_chat_gate_description?: string;
+    pre_chat_gate_fields?: PreChatFormField[];
+    escalation_email?: string;
   }
 ) {
+  const profile = await getProfile();
+  if (!profile) throw new Error("Unauthorized");
+
+  const plan = resolvePlan(planContextFromProfile(profile));
+  const leadFeaturesEnabled = plan.leadCapture;
+
   const supabase = await createClient();
-  const { error } = await supabase.from("chatbots").update({ ...data, updated_at: new Date().toISOString() }).eq("id", id);
+  const { error } = await supabase
+    .from("chatbots")
+    .update({
+      welcome_message: data.welcome_message,
+      placeholder_text: data.placeholder_text,
+      primary_color: data.primary_color,
+      avatar_text: data.avatar_text,
+      position: data.position,
+      lead_capture_enabled:
+        leadFeaturesEnabled && (data.lead_capture_enabled ?? false),
+      lead_capture_prompt: data.lead_capture_prompt || null,
+      pre_chat_gate_enabled:
+        leadFeaturesEnabled && (data.pre_chat_gate_enabled ?? false),
+      pre_chat_gate_title: data.pre_chat_gate_title ?? "Before we chat",
+      pre_chat_gate_description: data.pre_chat_gate_description || null,
+      pre_chat_gate_fields: leadFeaturesEnabled
+        ? normalizePreChatFields(data.pre_chat_gate_fields ?? [])
+        : [],
+      escalation_email: data.escalation_email || null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id);
   if (error) throw new Error(error.message);
   revalidatePath(`/dashboard/chatbots/${id}/builder`);
   revalidatePath(`/dashboard/chatbots/${id}`);
@@ -91,9 +135,6 @@ export async function updateChatbotBehavior(
   data: {
     tone: BotTone;
     fallback_message: string;
-    lead_capture_enabled: boolean;
-    lead_capture_prompt?: string;
-    escalation_email?: string;
   }
 ) {
   const supabase = await createClient();
@@ -102,13 +143,11 @@ export async function updateChatbotBehavior(
     .update({
       tone: data.tone,
       fallback_message: data.fallback_message,
-      lead_capture_enabled: data.lead_capture_enabled,
-      lead_capture_prompt: data.lead_capture_prompt || null,
-      escalation_email: data.escalation_email || null,
       updated_at: new Date().toISOString(),
     })
     .eq("id", id);
   if (error) throw new Error(error.message);
+  revalidatePath(`/dashboard/chatbots/${id}/builder`);
   revalidatePath(`/dashboard/chatbots/${id}`);
 }
 
@@ -132,14 +171,52 @@ export async function addKnowledgeItem(
   if (!profile) throw new Error("Unauthorized");
 
   const supabase = await createClient();
+  const { data: lastItem } = await supabase
+    .from("chatbot_knowledge_items")
+    .select("sort_order")
+    .eq("chatbot_id", chatbotId)
+    .order("sort_order", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const sort_order = (lastItem?.sort_order ?? -1) + 1;
+
   const { error } = await supabase.from("chatbot_knowledge_items").insert({
     chatbot_id: chatbotId,
     user_id: profile.id,
     title,
     content,
     source_type: "manual",
+    sort_order,
   });
   if (error) throw new Error(error.message);
+  revalidatePath(`/dashboard/chatbots/${chatbotId}/builder`);
+}
+
+export async function reorderKnowledgeItems(
+  chatbotId: string,
+  orderedIds: string[]
+) {
+  const profile = await getProfile();
+  if (!profile) throw new Error("Unauthorized");
+
+  const supabase = await createClient();
+  const updates = orderedIds.map((id, sort_order) =>
+    supabase
+      .from("chatbot_knowledge_items")
+      .update({
+        sort_order,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", id)
+      .eq("chatbot_id", chatbotId)
+      .eq("user_id", profile.id)
+  );
+
+  const results = await Promise.all(updates);
+  const failed = results.find((result) => result.error);
+  if (failed?.error) throw new Error(failed.error.message);
+
   revalidatePath(`/dashboard/chatbots/${chatbotId}/builder`);
 }
 

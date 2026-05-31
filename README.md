@@ -71,9 +71,11 @@ After the schema is applied:
 # Fresh user — onboarding not completed (tests /dashboard/onboarding)
 npm run seed:demo
 
-# Onboarded user on Pro plan with a sample draft chatbot
+# Onboarded user with a sample draft chatbot (unlimited platform access)
 npm run seed:demo:completed
 ```
+
+The demo account (`demo@quimbly.dev` by default) gets **unlimited access** to all features — lead capture, website import, templates, client workspaces, and no message or chatbot caps — for local testing.
 
 Default credentials (override with `DEMO_USER_EMAIL` / `DEMO_USER_PASSWORD` in `.env.local`):
 

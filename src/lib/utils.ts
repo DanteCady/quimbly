@@ -6,6 +6,7 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export function formatNumber(n: number): string {
+  if (!Number.isFinite(n)) return "Unlimited";
   return new Intl.NumberFormat("en-US").format(n);
 }
 

@@ -1,5 +1,5 @@
 import Stripe from "stripe";
-import { getStripePriceEnvKey, type PLANS } from "@/lib/plans";
+import { getStripePriceEnvKey, isPaidPlan, type PaidPlanId } from "@/lib/plans";
 import type { PlanId } from "@/types/database";
 import { getAppUrl } from "@/lib/utils";
 
@@ -14,7 +14,7 @@ export function getStripe(): Stripe {
   return stripe;
 }
 
-export function getPriceId(planId: PlanId): string {
+export function getPriceId(planId: PaidPlanId): string {
   const envKey = getStripePriceEnvKey(planId);
   const priceId = process.env[envKey];
   if (!priceId) throw new Error(`Missing Stripe price for ${planId}`);
@@ -27,6 +27,10 @@ export async function createCheckoutSession(
   planId: PlanId,
   customerId?: string | null
 ) {
+  if (!isPaidPlan(planId)) {
+    throw new Error("Free plan does not require checkout");
+  }
+
   const stripeClient = getStripe();
   let customer = customerId;
 

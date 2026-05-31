@@ -67,7 +67,7 @@ export default function NewTemplatePage() {
       }
 
       toast.success("Template created");
-      router.push(`/dashboard/templates/${data.id}`);
+      router.push(`/dashboard/templates/${data.id}/builder`);
     });
   }
 

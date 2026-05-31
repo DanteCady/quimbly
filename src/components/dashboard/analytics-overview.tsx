@@ -55,7 +55,10 @@ export async function AnalyticsOverview({
       .gte("created_at", startOfMonth.toISOString()),
   ]);
 
-  const usagePct = messageLimit > 0 ? Math.min(100, (messagesUsed / messageLimit) * 100) : 0;
+  const usagePct =
+    Number.isFinite(messageLimit) && messageLimit > 0
+      ? Math.min(100, (messagesUsed / messageLimit) * 100)
+      : 0;
   const fallbackCount = fallbackRes.count ?? 0;
   const conversations = convCountRes.count ?? 0;
   const fallbackRate =

@@ -1,11 +1,11 @@
 import { jsonError, jsonOk, parseJsonBody, requireAuth } from "@/lib/api-utils";
 import { templateSchema } from "@/lib/validations";
 import { logger } from "@/lib/logger";
+import { planContextFromProfile } from "@/lib/plans";
 import {
   enforceTemplateAccess,
   PlanLimitError,
 } from "@/services/plan-enforcement";
-import type { PlanId } from "@/types/database";
 
 export async function GET() {
   try {
@@ -14,14 +14,16 @@ export async function GET() {
 
     const { data: profile } = await auth.supabase
       .from("profiles")
-      .select("plan")
+      .select("plan, email")
       .eq("id", auth.user!.id)
       .single();
 
-    const planId = (profile?.plan ?? "starter") as PlanId;
+    const planContext = profile
+      ? planContextFromProfile(profile)
+      : { plan: "free" as const, email: auth.user!.email ?? null };
 
     try {
-      enforceTemplateAccess(planId);
+      enforceTemplateAccess(planContext);
     } catch (err) {
       if (err instanceof PlanLimitError) {
         return jsonOk([]);
@@ -54,14 +56,16 @@ export async function POST(request: Request) {
 
     const { data: profile } = await auth.supabase
       .from("profiles")
-      .select("plan")
+      .select("plan, email")
       .eq("id", auth.user!.id)
       .single();
 
-    const planId = (profile?.plan ?? "starter") as PlanId;
+    const planContext = profile
+      ? planContextFromProfile(profile)
+      : { plan: "free" as const, email: auth.user!.email ?? null };
 
     try {
-      enforceTemplateAccess(planId);
+      enforceTemplateAccess(planContext);
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Plan limit reached";

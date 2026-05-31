@@ -1,11 +1,17 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
 import type { ChatbotKnowledgeItem } from "@/types/database";
-import { addKnowledgeItem, deleteKnowledgeItem } from "@/lib/actions/chatbot";
-import { WebsiteKnowledgeImport } from "@/components/chatbot/website-knowledge-import";
+import {
+  addKnowledgeItem,
+  deleteKnowledgeItem,
+  reorderKnowledgeItems,
+} from "@/lib/actions/chatbot";
+import { WebsiteKnowledgeImport } from "@/components/chatbot/website-auto-capture";
+import { PlanUpgradeCard } from "@/components/dashboard/plan-upgrade-card";
+import { SortableList } from "@/components/ui/sortable-list";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,17 +24,24 @@ interface StepKnowledgeProps {
   chatbotId: string;
   items: ChatbotKnowledgeItem[];
   websiteUrl?: string | null;
+  websiteImportAllowed: boolean;
 }
 
 export function StepKnowledge({
   chatbotId,
   items,
   websiteUrl,
+  websiteImportAllowed,
 }: StepKnowledgeProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [orderedItems, setOrderedItems] = useState(items);
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
+
+  useEffect(() => {
+    setOrderedItems(items);
+  }, [items]);
 
   function handleAdd(e: React.FormEvent) {
     e.preventDefault();
@@ -52,12 +65,31 @@ export function StepKnowledge({
     });
   }
 
+  function handleReorder(nextItems: ChatbotKnowledgeItem[]) {
+    setOrderedItems(nextItems);
+    startTransition(async () => {
+      try {
+        await reorderKnowledgeItems(
+          chatbotId,
+          nextItems.map((item) => item.id)
+        );
+      } catch {
+        setOrderedItems(items);
+        toast.error("Failed to save order");
+      }
+    });
+  }
+
   return (
     <div className="mx-auto max-w-xl space-y-6">
-      <WebsiteKnowledgeImport
-        chatbotId={chatbotId}
-        websiteUrl={websiteUrl}
-      />
+      {websiteImportAllowed ? (
+        <WebsiteKnowledgeImport chatbotId={chatbotId} websiteUrl={websiteUrl} />
+      ) : (
+        <PlanUpgradeCard
+          title="Auto-capture from website (Pro)"
+          description="Scan your site with AI and import knowledge automatically."
+        />
+      )}
 
       <Card>
         <CardHeader className="pb-3">
@@ -91,35 +123,46 @@ export function StepKnowledge({
         </CardContent>
       </Card>
 
-      {items.length > 0 && (
-        <div className="space-y-2">
-          {items.map((item) => (
-            <Card key={item.id}>
-              <CardContent className="flex items-start justify-between gap-4 p-4">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-medium">{item.title}</p>
-                    {item.source_type === "website" && (
-                      <Badge variant="secondary" className="text-[10px]">
-                        From website
-                      </Badge>
-                    )}
+      {orderedItems.length > 0 && (
+        <div className="space-y-3">
+          <div>
+            <p className="text-sm font-medium">Your knowledge</p>
+            <p className="text-sm text-muted-foreground">
+              Drag items to set priority—the bot prefers content higher in the list.
+            </p>
+          </div>
+          <SortableList
+            items={orderedItems}
+            onReorder={handleReorder}
+            disabled={pending}
+            renderItem={(item) => (
+              <Card>
+                <CardContent className="flex items-start justify-between gap-4 p-4">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-medium">{item.title}</p>
+                      {item.source_type === "website" && (
+                        <Badge variant="secondary" className="text-[10px]">
+                          From website
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+                      {item.content}
+                    </p>
                   </div>
-                  <p className="mt-1 text-sm text-muted-foreground line-clamp-2">
-                    {item.content}
-                  </p>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => handleDelete(item.id)}
-                  disabled={pending}
-                >
-                  <Trash2 className="h-4 w-4 text-destructive" />
-                </Button>
-              </CardContent>
-            </Card>
-          ))}
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => handleDelete(item.id)}
+                    disabled={pending}
+                  >
+                    <Trash2 className="h-4 w-4 text-destructive" />
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+          />
         </div>
       )}
 

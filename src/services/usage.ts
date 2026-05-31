@@ -1,6 +1,5 @@
+import { resolvePlan, type PlanContext } from "@/lib/plans";
 import { createServiceClient } from "@/lib/supabase/admin";
-import { getPlan } from "@/lib/plans";
-import type { PlanId } from "@/types/database";
 
 export async function getMonthlyMessageUsage(userId: string): Promise<number> {
   const supabase = createServiceClient();
@@ -34,12 +33,12 @@ export async function trackMessageUsage(
 
 export async function checkMessageLimit(
   userId: string,
-  planId: PlanId
+  context: PlanContext
 ): Promise<{ allowed: boolean; used: number; limit: number }> {
-  const plan = getPlan(planId);
+  const plan = resolvePlan(context);
   const used = await getMonthlyMessageUsage(userId);
   return {
-    allowed: used < plan.messagesPerMonth,
+    allowed: !Number.isFinite(plan.messagesPerMonth) || used < plan.messagesPerMonth,
     used,
     limit: plan.messagesPerMonth,
   };
@@ -56,9 +55,13 @@ export async function getChatbotCount(userId: string): Promise<number> {
 
 export async function canCreateChatbot(
   userId: string,
-  planId: PlanId
+  context: PlanContext
 ): Promise<{ allowed: boolean; count: number; limit: number }> {
-  const plan = getPlan(planId);
+  const plan = resolvePlan(context);
   const count = await getChatbotCount(userId);
-  return { allowed: count < plan.chatbots, count, limit: plan.chatbots };
+  return {
+    allowed: !Number.isFinite(plan.chatbots) || count < plan.chatbots,
+    count,
+    limit: plan.chatbots,
+  };
 }

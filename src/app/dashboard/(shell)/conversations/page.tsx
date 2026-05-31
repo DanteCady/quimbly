@@ -2,7 +2,7 @@ import Link from "next/link";
 import { MessageSquare } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/supabase/server";
-import { getPlan } from "@/lib/plans";
+import { planContextFromProfile, resolvePlan } from "@/lib/plans";
 import { formatDateTime } from "@/lib/utils";
 import { relationName } from "@/lib/supabase/helpers";
 import { EmptyState } from "@/components/dashboard/empty-state";
@@ -25,7 +25,7 @@ export default async function ConversationsPage({
   const profile = await getProfile();
   if (!profile) return null;
 
-  const plan = getPlan(profile.plan);
+  const plan = resolvePlan(planContextFromProfile(profile));
   if (!plan.conversationHistory) {
     return (
       <div className="rounded-xl border bg-muted/30 p-8 text-center">

@@ -59,7 +59,7 @@ export function BrowserMockup() {
                 Pricing for a team of 5?
               </div>
               <div className="max-w-[90%] rounded-xl rounded-bl-sm bg-q-surface px-2.5 py-2 text-[11px] text-q-ink">
-                Starter is $19/mo—want me to send details?
+                Pro is $49/mo and adds lead capture—want me to send details?
               </div>
             </div>
           </motion.div>
