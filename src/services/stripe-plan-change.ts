@@ -14,6 +14,15 @@ import {
   getStripe,
   syncSubscriptionFromStripe,
 } from "@/services/stripe";
+import {
+  cancelOtherCustomerSubscriptions,
+  customerIdFromSubscription,
+  subscriptionHasMismatchedBillingPeriod,
+} from "@/services/stripe-subscriptions";
+import {
+  isFlexibleBillingSubscription,
+  replaceSubscriptionWithClassicBilling,
+} from "@/services/stripe-subscription-replace";
 
 export function resolveIntervalFromPriceId(
   priceId: string
@@ -67,7 +76,7 @@ export async function changeSubscriptionPlanWithProration(
   stripeSubscriptionId: string,
   targetPlanId: PaidPlanId,
   interval: BillingInterval
-): Promise<void> {
+): Promise<{ amountCharged: number; currency: string }> {
   const stripe = getStripe();
   const sub = await stripe.subscriptions.retrieve(stripeSubscriptionId);
   const baseItem = findBaseSubscriptionItem(sub.items.data);
@@ -76,14 +85,38 @@ export async function changeSubscriptionPlanWithProration(
     throw new Error("Could not find your plan on the current subscription.");
   }
 
+  const targetPriceId = getPriceId(targetPlanId, interval);
+  const [currentPrice, targetPrice] = await Promise.all([
+    stripe.prices.retrieve(baseItem.price.id),
+    stripe.prices.retrieve(targetPriceId),
+  ]);
+
+  const isIntervalChange =
+    currentPrice.recurring?.interval !== targetPrice.recurring?.interval;
+
+  if (
+    isIntervalChange ||
+    (isFlexibleBillingSubscription(sub) &&
+      subscriptionHasMismatchedBillingPeriod(sub))
+  ) {
+    return replaceSubscriptionWithClassicBilling(
+      userId,
+      stripeSubscriptionId,
+      targetPlanId,
+      interval
+    );
+  }
+
   const updated = await stripe.subscriptions.update(stripeSubscriptionId, {
     items: [
       {
         id: baseItem.id,
-        price: getPriceId(targetPlanId, interval),
+        price: targetPriceId,
       },
     ],
-    proration_behavior: "create_prorations",
+    proration_behavior: "always_invoice",
+    payment_behavior: "error_if_incomplete",
+    expand: ["latest_invoice"],
     metadata: {
       ...sub.metadata,
       userId,
@@ -101,4 +134,25 @@ export async function changeSubscriptionPlanWithProration(
       billingInterval: interval,
     },
   });
+
+  const customerId = customerIdFromSubscription(updated);
+  if (customerId) {
+    await cancelOtherCustomerSubscriptions(customerId, updated.id);
+  }
+
+  const invoice = updated.latest_invoice;
+  if (invoice && typeof invoice !== "string") {
+    if (invoice.status === "open" && invoice.amount_due > 0) {
+      throw new Error(
+        "Your plan was updated but payment did not go through. Add or update your default card under Payment methods, then try again."
+      );
+    }
+
+    return {
+      amountCharged: invoice.amount_paid ?? 0,
+      currency: invoice.currency ?? "usd",
+    };
+  }
+
+  return { amountCharged: 0, currency: "usd" };
 }

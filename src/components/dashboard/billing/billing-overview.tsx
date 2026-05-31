@@ -7,11 +7,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { formatDate, formatNumber } from "@/lib/utils";
 import type { PlanConfig } from "@/lib/plans";
+import type { PlanPriceDisplay } from "@/lib/plan-pricing";
+import type { BillingInterval } from "@/lib/billing-interval";
 import type { LiveChatbotCapacity } from "@/lib/live-chatbot-licensing";
 import { cn } from "@/lib/utils";
 
 interface BillingOverviewProps {
   plan: PlanConfig;
+  planPriceDisplay: PlanPriceDisplay;
+  billingInterval: BillingInterval;
   isDemo: boolean;
   hasStripeCustomer: boolean;
   messagesUsed: number;
@@ -74,6 +78,8 @@ function UsageMeter({
 
 export function BillingOverview({
   plan,
+  planPriceDisplay,
+  billingInterval,
   isDemo,
   hasStripeCustomer,
   messagesUsed,
@@ -117,15 +123,27 @@ export function BillingOverview({
             </div>
             <p className="mt-2 max-w-xl text-sm text-muted-foreground">{plan.summary}</p>
             <p className="mt-4 font-display text-3xl font-semibold">
-              {plan.price === 0 ? (
+              {planPriceDisplay.isFree ? (
                 plan.priceLabel
               ) : (
                 <>
-                  ${plan.price}
-                  <span className="text-base font-normal text-muted-foreground">/month</span>
+                  {planPriceDisplay.primary}
+                  <span className="text-base font-normal text-muted-foreground">
+                    {planPriceDisplay.primarySuffix}
+                  </span>
                 </>
               )}
             </p>
+            {!planPriceDisplay.isFree && planPriceDisplay.secondary && (
+              <p className="mt-1 text-sm text-muted-foreground">
+                {planPriceDisplay.secondary}
+              </p>
+            )}
+            {!isDemo && plan.price > 0 && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Billed {billingInterval === "yearly" ? "annually" : "monthly"}
+              </p>
+            )}
             {renewsAt && !isDemo && (
               <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
                 <CalendarClock className="h-4 w-4 shrink-0" />

@@ -7,6 +7,7 @@ import {
   retrieveSubscriptionForSync,
 } from "@/lib/stripe-subscription-sync";
 import { getStripe, syncSubscriptionFromStripe } from "@/services/stripe";
+import { cancelOtherCustomerSubscriptions } from "@/services/stripe-subscriptions";
 import type { PlanId } from "@/types/database";
 
 async function syncFromCheckoutSession(session: Stripe.Checkout.Session) {
@@ -20,6 +21,17 @@ async function syncFromCheckoutSession(session: Stripe.Checkout.Session) {
     userId: session.metadata?.userId,
     planId: session.metadata?.planId,
   });
+
+  const customerId =
+    typeof session.customer === "string" ? session.customer : session.customer?.id;
+  const subscriptionId =
+    typeof session.subscription === "string"
+      ? session.subscription
+      : session.subscription?.id;
+
+  if (customerId && subscriptionId) {
+    await cancelOtherCustomerSubscriptions(customerId, subscriptionId);
+  }
 }
 
 async function syncFromSubscriptionId(subscriptionId: string) {

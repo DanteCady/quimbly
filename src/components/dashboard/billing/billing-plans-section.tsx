@@ -8,6 +8,7 @@ import { BillingPlanActions } from "@/components/dashboard/billing/billing-plan-
 import { PLAN_HIGHLIGHTS } from "@/lib/plan-comparison";
 import {
   DEFAULT_BILLING_INTERVAL,
+  getEffectiveBillingInterval,
   type BillingInterval,
 } from "@/lib/billing-interval";
 import { PLANS, PLAN_ORDER } from "@/lib/plans";
@@ -17,16 +18,23 @@ import type { PlanId } from "@/types/database";
 
 interface BillingPlansSectionProps {
   currentPlanId: PlanId;
+  currentBillingInterval: BillingInterval | null;
+  needsBillingPeriodRepair: boolean;
   isDemo: boolean;
   hasStripeCustomer: boolean;
 }
 
 export function BillingPlansSection({
   currentPlanId,
+  currentBillingInterval,
+  needsBillingPeriodRepair,
   isDemo,
   hasStripeCustomer,
 }: BillingPlansSectionProps) {
-  const [interval, setInterval] = useState<BillingInterval>(DEFAULT_BILLING_INTERVAL);
+  const effectiveBillingInterval =
+    getEffectiveBillingInterval(currentBillingInterval, needsBillingPeriodRepair) ??
+    DEFAULT_BILLING_INTERVAL;
+  const [interval, setInterval] = useState<BillingInterval>(effectiveBillingInterval);
 
   return (
     <section id="plans" className="scroll-mt-6 space-y-6">
@@ -36,8 +44,8 @@ export function BillingPlansSection({
             Change your plan
           </h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            Upgrade instantly with prorated billing. Downgrades and cancellations are managed
-            in the billing portal and take effect at renewal.
+            Upgrade instantly with prorated billing. Switch to yearly anytime on your current
+            plan — unused monthly time is credited. Downgrades take effect at renewal.
           </p>
         </div>
         <BillingIntervalToggle value={interval} onChange={setInterval} className="sm:justify-end" />
@@ -93,6 +101,8 @@ export function BillingPlansSection({
                 <BillingPlanActions
                   planId={planId}
                   currentPlanId={currentPlanId}
+                  currentBillingInterval={effectiveBillingInterval}
+                  needsBillingPeriodRepair={needsBillingPeriodRepair}
                   isDemo={isDemo}
                   hasStripeCustomer={hasStripeCustomer}
                   featured={featured}

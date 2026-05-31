@@ -15,10 +15,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { PlanId } from "@/types/database";
+import type { PaidPlanId } from "@/lib/plans";
 
 interface BillingPlanActionsProps {
   planId: PlanId;
   currentPlanId: PlanId;
+  currentBillingInterval?: BillingInterval | null;
+  needsBillingPeriodRepair?: boolean;
   isDemo: boolean;
   hasStripeCustomer: boolean;
   featured?: boolean;
@@ -28,6 +31,8 @@ interface BillingPlanActionsProps {
 export function BillingPlanActions({
   planId,
   currentPlanId,
+  currentBillingInterval = null,
+  needsBillingPeriodRepair = false,
   isDemo,
   hasStripeCustomer,
   featured,
@@ -35,7 +40,16 @@ export function BillingPlanActions({
 }: BillingPlanActionsProps) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const isCurrent = planId === currentPlanId;
+  const isCurrentPlan = planId === currentPlanId;
+  const isCurrentPlanAndInterval =
+    isCurrentPlan &&
+    currentBillingInterval !== null &&
+    billingInterval === currentBillingInterval;
+  const isIntervalSwitchOnCurrentPlan =
+    isCurrentPlan &&
+    isPaidPlan(planId) &&
+    currentBillingInterval !== null &&
+    billingInterval !== currentBillingInterval;
 
   function run(action: () => Promise<{ url: string }>) {
     setError(null);
@@ -57,11 +71,79 @@ export function BillingPlanActions({
     );
   }
 
-  if (isCurrent) {
+  if (isCurrentPlanAndInterval) {
+    if (needsBillingPeriodRepair && billingInterval === "yearly" && isPaidPlan(planId)) {
+      return (
+        <div className="space-y-2">
+          <Button
+            type="button"
+            className="w-full btn-brand"
+            disabled={pending}
+            onClick={() =>
+              run(() => startPlanCheckout(planId as PaidPlanId, billingInterval))
+            }
+          >
+            {pending ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Charging annual plan…
+              </>
+            ) : (
+              "Complete annual billing"
+            )}
+          </Button>
+          <p className="text-center text-xs text-muted-foreground">
+            Your plan is on a yearly rate but wasn&apos;t fully charged — this bills the
+            annual amount now (minus any monthly credit).
+          </p>
+          {error && (
+            <p className="text-center text-xs text-destructive" role="alert">
+              {error}
+            </p>
+          )}
+        </div>
+      );
+    }
+
     return (
       <Button variant="outline" className="w-full" disabled>
         Current plan
       </Button>
+    );
+  }
+
+  if (isIntervalSwitchOnCurrentPlan) {
+    const label =
+      billingInterval === "yearly" ? "Switch to yearly billing" : "Switch to monthly billing";
+
+    return (
+      <div className="space-y-2">
+        <Button
+          type="button"
+          className="w-full btn-brand"
+          disabled={pending}
+          onClick={() =>
+            run(() => startPlanCheckout(planId as PaidPlanId, billingInterval))
+          }
+        >
+          {pending ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Updating billing…
+            </>
+          ) : (
+            label
+          )}
+        </Button>
+        <p className="text-center text-xs text-muted-foreground">
+          Prorated — unused time on your current cycle is credited.
+        </p>
+        {error && (
+          <p className="text-center text-xs text-destructive" role="alert">
+            {error}
+          </p>
+        )}
+      </div>
     );
   }
 

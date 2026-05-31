@@ -18,3 +18,14 @@ export function billingIntervalQueryParam(
 ): string | null {
   return interval === "yearly" ? "yearly" : null;
 }
+
+/** Stripe may have a yearly price while still billing monthly (flexible mode). */
+export function getEffectiveBillingInterval(
+  stripeInterval: BillingInterval | null,
+  needsBillingPeriodRepair: boolean
+): BillingInterval | null {
+  if (needsBillingPeriodRepair && stripeInterval === "yearly") {
+    return "monthly";
+  }
+  return stripeInterval;
+}

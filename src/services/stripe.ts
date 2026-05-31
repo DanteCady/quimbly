@@ -183,6 +183,7 @@ export async function createCheckoutSession(
     cancel_url: urls?.cancelUrl ?? `${getAppUrl()}/pricing?canceled=true`,
     metadata: { userId, planId, billingInterval: interval },
     subscription_data: {
+      billing_mode: { type: "classic" },
       metadata: { userId, planId, billingInterval: interval },
     },
   });
@@ -248,6 +249,13 @@ export async function syncSubscriptionFromStripe(
       onConflict: "stripe_subscription_id",
     });
   }
+
+  await supabase
+    .from("subscriptions")
+    .update({ status: "canceled", updated_at: new Date().toISOString() })
+    .eq("user_id", userId)
+    .neq("stripe_subscription_id", subscription.id)
+    .in("status", ["active", "trialing"]);
 
   await supabase
     .from("profiles")

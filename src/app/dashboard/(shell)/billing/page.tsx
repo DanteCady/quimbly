@@ -4,8 +4,18 @@ import { createClient, getProfile } from "@/lib/supabase/server";
 import { getMonthlyMessageUsage, getLiveChatbotCount } from "@/services/usage";
 import { getAgencyLiveBotBillingSummary, getBillingPaymentMethodsSnapshot } from "@/lib/actions/billing";
 import { isDemoEmail } from "@/lib/demo-account";
-import { planContextFromProfile, resolvePlan } from "@/lib/plans";
+import { planContextFromProfile, resolvePlan, isPaidPlan } from "@/lib/plans";
+import { getSubscriptionBillingInterval } from "@/services/stripe-plan-change";
+import {
+  listActiveCustomerSubscriptions,
+  pickPrimarySubscription,
+  subscriptionHasMismatchedBillingPeriod,
+} from "@/services/stripe-subscriptions";
+import type { BillingInterval } from "@/lib/billing-interval";
+import { getEffectiveBillingInterval } from "@/lib/billing-interval";
+import { getPlanPriceDisplay } from "@/lib/plan-pricing";
 import { BillingOverview } from "@/components/dashboard/billing/billing-overview";
+import { BillingDuplicateSubscriptionsBanner } from "@/components/dashboard/billing/billing-duplicate-subscriptions-banner";
 import { BillingPaymentMethodsPanel } from "@/components/dashboard/billing/billing-payment-methods-panel";
 import { BillingPlansSection } from "@/components/dashboard/billing/billing-plans-section";
 import { PricingComparisonTable } from "@/components/marketing/pricing-comparison-table";
@@ -13,7 +23,7 @@ import { PricingComparisonTable } from "@/components/marketing/pricing-compariso
 export default async function BillingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ upgrade?: string; success?: string; canceled?: string; prorated?: string }>;
+  searchParams: Promise<{ upgrade?: string; success?: string; canceled?: string; prorated?: string; consolidated?: string }>;
 }) {
   const profile = await getProfile();
   if (!profile) return null;
@@ -31,7 +41,7 @@ export default async function BillingPage({
       getBillingPaymentMethodsSnapshot(),
       supabase
         .from("subscriptions")
-        .select("status, current_period_end, cancel_at_period_end")
+        .select("status, current_period_end, cancel_at_period_end, stripe_subscription_id")
         .eq("user_id", profile.id)
         .order("updated_at", { ascending: false })
         .limit(1)
@@ -39,6 +49,38 @@ export default async function BillingPage({
     ]);
 
   const subscription = subscriptionRes.data;
+
+  let currentBillingInterval: BillingInterval | null = null;
+  let duplicateSubscriptionCount = 0;
+  let needsBillingPeriodRepair = false;
+  let displayBillingInterval: BillingInterval = "monthly";
+
+  if (profile.stripe_customer_id) {
+    const activeStripeSubs = await listActiveCustomerSubscriptions(profile.stripe_customer_id);
+    duplicateSubscriptionCount = activeStripeSubs.length;
+    const primarySub = pickPrimarySubscription(
+      activeStripeSubs,
+      subscription?.stripe_subscription_id
+    );
+    if (primarySub) {
+      needsBillingPeriodRepair = subscriptionHasMismatchedBillingPeriod(primarySub);
+    }
+  }
+
+  if (
+    subscription?.status === "active" &&
+    subscription.stripe_subscription_id &&
+    isPaidPlan(profile.plan)
+  ) {
+    currentBillingInterval = await getSubscriptionBillingInterval(
+      subscription.stripe_subscription_id
+    );
+    displayBillingInterval =
+      getEffectiveBillingInterval(currentBillingInterval, needsBillingPeriodRepair) ??
+      "monthly";
+  }
+
+  const planPriceDisplay = getPlanPriceDisplay(currentPlan, displayBillingInterval);
 
   return (
     <div className="mx-auto max-w-6xl space-y-10 pb-8">
@@ -61,6 +103,11 @@ export default async function BillingPage({
               Plan updated — your card was charged the prorated difference. Refresh if
               usage limits don&apos;t update immediately.
             </>
+          ) : params.consolidated === "true" ? (
+            <>
+              Extra subscriptions were removed — you now have a single active plan on
+              Stripe.
+            </>
           ) : (
             <>
               Payment successful — your plan will update shortly. Refresh if you don&apos;t see
@@ -76,6 +123,8 @@ export default async function BillingPage({
         </div>
       )}
 
+      <BillingDuplicateSubscriptionsBanner duplicateCount={duplicateSubscriptionCount} />
+
       {params.upgrade && !isDemo && (
         <div className="rounded-xl border border-q-purple/25 bg-q-purple/5 px-4 py-3 text-sm">
           Upgrade your plan to unlock{" "}
@@ -85,6 +134,8 @@ export default async function BillingPage({
 
       <BillingOverview
         plan={currentPlan}
+        planPriceDisplay={planPriceDisplay}
+        billingInterval={displayBillingInterval}
         isDemo={isDemo}
         hasStripeCustomer={Boolean(profile.stripe_customer_id)}
         messagesUsed={messagesUsed}
@@ -103,6 +154,8 @@ export default async function BillingPage({
 
       <BillingPlansSection
         currentPlanId={profile.plan}
+        currentBillingInterval={currentBillingInterval}
+        needsBillingPeriodRepair={needsBillingPeriodRepair}
         isDemo={isDemo}
         hasStripeCustomer={Boolean(profile.stripe_customer_id)}
       />

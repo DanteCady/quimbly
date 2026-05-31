@@ -19,8 +19,14 @@ import {
 import {
   changeSubscriptionPlanWithProration,
   getSubscriptionBillingInterval,
-  shouldProratePlanChange,
 } from "@/services/stripe-plan-change";
+import {
+  cancelOtherCustomerSubscriptions,
+  listActiveCustomerSubscriptions,
+  pickPrimarySubscription,
+  subscriptionHasMismatchedBillingPeriod,
+} from "@/services/stripe-subscriptions";
+import { resolvePlanIdForSubscription } from "@/lib/stripe-subscription-sync";
 import {
   createPaymentMethodSetupIntent,
   ensureStripeCustomer,
@@ -63,31 +69,50 @@ export async function startPlanCheckout(
     .limit(1)
     .maybeSingle();
 
-  if (
-    activeSub?.stripe_subscription_id &&
-    isPaidPlan(profile.plan) &&
-    profile.stripe_customer_id
-  ) {
-    if (isPlanDowngrade(profile.plan, planId)) {
-      const url = await createBillingPortalSession(profile.stripe_customer_id);
-      if (!url) throw new Error("Could not open billing portal. Please try again.");
-      return { url };
-    }
+  const customerId = profile.stripe_customer_id?.trim() || null;
 
-    const currentInterval = await getSubscriptionBillingInterval(
-      activeSub.stripe_subscription_id
+  if (customerId && isPaidPlan(planId)) {
+    const activeStripeSubs = await listActiveCustomerSubscriptions(customerId);
+    const primarySub = pickPrimarySubscription(
+      activeStripeSubs,
+      activeSub?.stripe_subscription_id
     );
 
-    if (
-      shouldProratePlanChange(profile.plan, planId, currentInterval, interval)
-    ) {
-      if (profile.plan === planId && currentInterval === interval) {
+    if (primarySub) {
+      const currentPlan = resolvePlanIdForSubscription(primarySub);
+
+      if (isPlanDowngrade(currentPlan, planId)) {
+        const url = await createBillingPortalSession(customerId);
+        if (!url) throw new Error("Could not open billing portal. Please try again.");
+        return { url };
+      }
+
+      const currentInterval = await getSubscriptionBillingInterval(primarySub.id);
+
+      if (currentPlan === planId && currentInterval === interval) {
+        const removed = await cancelOtherCustomerSubscriptions(customerId, primarySub.id);
+
+        if (subscriptionHasMismatchedBillingPeriod(primarySub)) {
+          await changeSubscriptionPlanWithProration(
+            profile.id,
+            primarySub.id,
+            planId,
+            interval
+          );
+          revalidatePath("/dashboard/billing");
+          return { url: `${appUrl}/dashboard/billing?success=true&prorated=true` };
+        }
+
+        if (removed.length > 0) {
+          revalidatePath("/dashboard/billing");
+          return { url: `${appUrl}/dashboard/billing?success=true&consolidated=true` };
+        }
         throw new Error("You are already on this plan and billing interval.");
       }
 
       await changeSubscriptionPlanWithProration(
         profile.id,
-        activeSub.stripe_subscription_id,
+        primarySub.id,
         planId,
         interval
       );
@@ -120,6 +145,49 @@ export async function startPlanCheckout(
   }
 
   return { url: session.url };
+}
+
+export async function consolidateBillingSubscriptions() {
+  const profile = await getProfile();
+  if (!profile) {
+    throw new Error("You must be signed in.");
+  }
+
+  if (!profile.stripe_customer_id) {
+    throw new Error("No Stripe customer found for this account.");
+  }
+
+  const supabase = await createClient();
+  const { data: activeSub } = await supabase
+    .from("subscriptions")
+    .select("stripe_subscription_id")
+    .eq("user_id", profile.id)
+    .eq("status", "active")
+    .not("stripe_subscription_id", "is", null)
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const activeStripeSubs = await listActiveCustomerSubscriptions(profile.stripe_customer_id);
+  const primarySub = pickPrimarySubscription(
+    activeStripeSubs,
+    activeSub?.stripe_subscription_id
+  );
+
+  if (!primarySub || activeStripeSubs.length <= 1) {
+    return { removed: 0 };
+  }
+
+  const removed = await cancelOtherCustomerSubscriptions(
+    profile.stripe_customer_id,
+    primarySub.id
+  );
+
+  const { syncSubscriptionFromStripe } = await import("@/services/stripe");
+  await syncSubscriptionFromStripe(primarySub);
+
+  revalidatePath("/dashboard/billing");
+  return { removed: removed.length };
 }
 
 export async function openBillingPortal() {
