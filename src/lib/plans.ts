@@ -28,6 +28,8 @@ export interface PlanConfig {
   prioritySupport: boolean;
   visualBuilder: boolean;
   widgetCustomization: boolean;
+  websiteKnowledge: boolean;
+  liveWebsiteSync: boolean;
   features: string[];
 }
 
@@ -52,6 +54,8 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     prioritySupport: false,
     visualBuilder: false,
     widgetCustomization: false,
+    websiteKnowledge: false,
+    liveWebsiteSync: false,
     features: [
       "1 chatbot for your website",
       "100 messages/mo",
@@ -81,6 +85,8 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     prioritySupport: false,
     visualBuilder: false,
     widgetCustomization: false,
+    websiteKnowledge: false,
+    liveWebsiteSync: false,
     features: [
       "1 chatbot for your website",
       "1,000 messages/mo",
@@ -110,12 +116,15 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     prioritySupport: false,
     visualBuilder: false,
     widgetCustomization: true,
+    websiteKnowledge: true,
+    liveWebsiteSync: true,
     features: [
       "1 chatbot for your website",
       "5,000 messages/mo",
       "Lead capture & pre-chat forms",
       "Drag to reorder forms & knowledge",
       "AI website import",
+      "Live website sync for chat",
       "Conversation history",
       "Digital user tracking",
       "Custom bubble & form styling",
@@ -141,6 +150,8 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     prioritySupport: false,
     visualBuilder: true,
     widgetCustomization: true,
+    websiteKnowledge: true,
+    liveWebsiteSync: true,
     features: [
       "5 chatbots for templates & niches",
       "25,000 messages/mo",
@@ -170,6 +181,8 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     prioritySupport: true,
     visualBuilder: true,
     widgetCustomization: true,
+    websiteKnowledge: true,
+    liveWebsiteSync: true,
     features: [
       "50 chatbots across clients",
       "100,000 messages/mo",
@@ -201,6 +214,8 @@ export const DEMO_PLAN: PlanConfig = {
   prioritySupport: true,
   visualBuilder: true,
   widgetCustomization: true,
+  websiteKnowledge: true,
+  liveWebsiteSync: true,
   features: [
     "Unlimited chatbots & messages",
     "All Pro, Creator, and Agency features",

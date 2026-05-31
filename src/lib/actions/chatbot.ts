@@ -223,6 +223,31 @@ export async function saveVisitorTrackingSettings(
   revalidateGrowthPaths(id);
 }
 
+export async function saveLiveWebsiteSyncSettings(
+  id: string,
+  enabled: boolean
+) {
+  const profile = await getProfile();
+  if (!profile) throw new Error("Unauthorized");
+
+  const plan = resolvePlan(planContextFromProfile(profile));
+  if (!plan.liveWebsiteSync) {
+    throw new Error("Upgrade to Pro to enable live website sync");
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("chatbots")
+    .update({
+      live_website_sync_enabled: enabled,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id);
+  if (error) throw new Error(error.message);
+  revalidatePath(`/dashboard/chatbots/${id}/builder`);
+  revalidatePath(`/dashboard/chatbots/${id}`);
+}
+
 export async function updateChatbotAppearance(
   id: string,
   data: {

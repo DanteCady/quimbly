@@ -1,10 +1,16 @@
 import { createServiceClient } from "@/lib/supabase/admin";
+import { isWebsiteCorpusStale } from "@/lib/live-website-sync";
 import {
   buildWebsiteCorpus,
   MAX_WEBSITE_CORPUS_CHARS,
 } from "@/services/knowledge-from-website";
 import { scrapeWebsite, type ScrapedPage } from "@/services/website-scraper";
 import type { Chatbot } from "@/types/database";
+
+export interface WebsiteCorpusOptions {
+  websiteKnowledgeAllowed: boolean;
+  liveWebsiteSyncAllowed: boolean;
+}
 
 export function corpusFromPages(pages: ScrapedPage[]): string {
   return buildWebsiteCorpus(pages);
@@ -30,14 +36,7 @@ export async function persistWebsiteCorpus(
   return corpus;
 }
 
-export async function resolveWebsiteCorpusForChat(
-  chatbot: Chatbot
-): Promise<string | null> {
-  const existing = chatbot.website_knowledge_corpus?.trim();
-  if (existing) {
-    return existing.slice(0, MAX_WEBSITE_CORPUS_CHARS);
-  }
-
+async function refreshWebsiteCorpus(chatbot: Chatbot): Promise<string | null> {
   if (!chatbot.website_url?.trim()) {
     return null;
   }
@@ -49,4 +48,29 @@ export async function resolveWebsiteCorpusForChat(
   } catch {
     return null;
   }
+}
+
+export async function resolveWebsiteCorpusForChat(
+  chatbot: Chatbot,
+  options: WebsiteCorpusOptions
+): Promise<string | null> {
+  if (!options.websiteKnowledgeAllowed || !chatbot.website_url?.trim()) {
+    return null;
+  }
+
+  const existing = chatbot.website_knowledge_corpus?.trim();
+  const liveSyncActive =
+    options.liveWebsiteSyncAllowed && chatbot.live_website_sync_enabled;
+  const shouldRefresh =
+    liveSyncActive && isWebsiteCorpusStale(chatbot.website_knowledge_synced_at);
+
+  if (existing && !shouldRefresh) {
+    return existing.slice(0, MAX_WEBSITE_CORPUS_CHARS);
+  }
+
+  if (shouldRefresh || !existing) {
+    return refreshWebsiteCorpus(chatbot);
+  }
+
+  return existing.slice(0, MAX_WEBSITE_CORPUS_CHARS);
 }

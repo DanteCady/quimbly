@@ -25,6 +25,9 @@ interface StepKnowledgeProps {
   items: ChatbotKnowledgeItem[];
   websiteUrl?: string | null;
   websiteImportAllowed: boolean;
+  liveWebsiteSyncAllowed: boolean;
+  liveWebsiteSyncEnabled: boolean;
+  websiteKnowledgeSyncedAt?: string | null;
 }
 
 export function StepKnowledge({
@@ -32,6 +35,9 @@ export function StepKnowledge({
   items,
   websiteUrl,
   websiteImportAllowed,
+  liveWebsiteSyncAllowed,
+  liveWebsiteSyncEnabled,
+  websiteKnowledgeSyncedAt,
 }: StepKnowledgeProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -83,7 +89,13 @@ export function StepKnowledge({
   return (
     <div className="mx-auto max-w-xl space-y-6">
       {websiteImportAllowed ? (
-        <WebsiteKnowledgeImport chatbotId={chatbotId} websiteUrl={websiteUrl} />
+        <WebsiteKnowledgeImport
+          chatbotId={chatbotId}
+          websiteUrl={websiteUrl}
+          liveWebsiteSyncAllowed={liveWebsiteSyncAllowed}
+          liveWebsiteSyncEnabled={liveWebsiteSyncEnabled}
+          websiteKnowledgeSyncedAt={websiteKnowledgeSyncedAt}
+        />
       ) : (
         <PlanUpgradeCard
           title="Auto-capture from website (Pro)"

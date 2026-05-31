@@ -186,8 +186,12 @@ export async function processChat(input: ChatInput): Promise<ChatResult> {
     throw new Error("Monthly message limit reached");
   }
 
+  const plan = resolvePlan(planContext);
   const { faqs, knowledge, basePrompt } = await loadKnowledge(input.chatbotId);
-  const websiteCorpus = await resolveWebsiteCorpusForChat(chatbot);
+  const websiteCorpus = await resolveWebsiteCorpusForChat(chatbot, {
+    websiteKnowledgeAllowed: plan.websiteKnowledge,
+    liveWebsiteSyncAllowed: plan.liveWebsiteSync,
+  });
   const trackingMetadata =
     input.mode === "widget" ? sanitizeTrackingMetadata(input.metadata) : undefined;
   const conversationId = await resolveConversationId(

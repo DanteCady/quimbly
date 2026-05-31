@@ -14,6 +14,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { toast } from "sonner";
+import { LiveWebsiteSyncToggle } from "@/components/chatbot/live-website-sync-toggle";
 
 type WebsiteAutoCaptureScope = "all" | "knowledge" | "description";
 
@@ -22,6 +23,9 @@ interface WebsiteAutoCaptureProps {
   websiteUrl?: string | null;
   /** What to extract: description only (Basics), knowledge only, or both. */
   scope?: WebsiteAutoCaptureScope;
+  liveWebsiteSyncAllowed?: boolean;
+  liveWebsiteSyncEnabled?: boolean;
+  websiteKnowledgeSyncedAt?: string | null;
   onDescriptionCaptured?: (payload: {
     businessDescription: string;
     websiteUrl: string;
@@ -32,6 +36,9 @@ export function WebsiteAutoCapture({
   chatbotId,
   websiteUrl: savedWebsiteUrl,
   scope = "all",
+  liveWebsiteSyncAllowed = false,
+  liveWebsiteSyncEnabled = false,
+  websiteKnowledgeSyncedAt = null,
   onDescriptionCaptured,
 }: WebsiteAutoCaptureProps) {
   const router = useRouter();
@@ -131,7 +138,16 @@ export function WebsiteAutoCapture({
           </div>
         </div>
       </CardHeader>
-      <CardContent>
+      <CardContent className="space-y-4">
+        {scope !== "description" && (
+          <LiveWebsiteSyncToggle
+            chatbotId={chatbotId}
+            enabled={liveWebsiteSyncEnabled}
+            syncedAt={websiteKnowledgeSyncedAt}
+            hasWebsiteUrl={Boolean(websiteUrl.trim())}
+            allowed={liveWebsiteSyncAllowed}
+          />
+        )}
         <div className="space-y-3">
           <div className="space-y-2">
             <Label htmlFor={`import-website-url-${scope}`}>Website URL</Label>

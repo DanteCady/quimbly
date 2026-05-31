@@ -74,6 +74,9 @@ export default async function ChatbotBuilderPage({
           items={knowledge}
           websiteUrl={bot.website_url}
           websiteImportAllowed={plan.leadCapture}
+          liveWebsiteSyncAllowed={plan.liveWebsiteSync}
+          liveWebsiteSyncEnabled={bot.live_website_sync_enabled ?? false}
+          websiteKnowledgeSyncedAt={bot.website_knowledge_synced_at}
         />
       )}
       {step === 3 && (
