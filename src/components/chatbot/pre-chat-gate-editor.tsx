@@ -149,6 +149,87 @@ function PreChatFieldCard({
   );
 }
 
+interface PreChatGateFieldsProps {
+  title: string;
+  onTitleChange: (title: string) => void;
+  description: string;
+  onDescriptionChange: (description: string) => void;
+  fields: PreChatFormField[];
+  onFieldsChange: (fields: PreChatFormField[]) => void;
+}
+
+export function PreChatGateFields({
+  title,
+  onTitleChange,
+  description,
+  onDescriptionChange,
+  fields,
+  onFieldsChange,
+}: PreChatGateFieldsProps) {
+  function updateField(id: string, patch: Partial<PreChatFormField>) {
+    onFieldsChange(
+      fields.map((field) => (field.id === id ? { ...field, ...patch } : field))
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="space-y-2">
+        <Label htmlFor="pre_chat_gate_title">Form title</Label>
+        <Input
+          id="pre_chat_gate_title"
+          value={title}
+          onChange={(e) => onTitleChange(e.target.value)}
+          placeholder="Before we chat"
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="pre_chat_gate_description">Description</Label>
+        <Textarea
+          id="pre_chat_gate_description"
+          rows={2}
+          value={description}
+          onChange={(e) => onDescriptionChange(e.target.value)}
+          placeholder="Share a few details so we can help you faster."
+        />
+      </div>
+
+      <div className="space-y-3">
+        <div>
+          <Label>Form fields</Label>
+          <p className="text-sm text-muted-foreground">
+            Drag fields to change the order visitors see them in.
+          </p>
+        </div>
+        <SortableList
+          items={fields}
+          onReorder={onFieldsChange}
+          renderItem={(field) => (
+            <PreChatFieldCard
+              field={field}
+              onUpdate={(patch) => updateField(field.id, patch)}
+              onRemove={() =>
+                onFieldsChange(fields.filter((item) => item.id !== field.id))
+              }
+              canRemove={fields.length > 1}
+            />
+          )}
+        />
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => onFieldsChange([...fields, newField()])}
+        >
+          <Plus className="mr-2 h-4 w-4" />
+          Add field
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** @deprecated Use PreChatGateFields with a parent toggle row */
 export function PreChatGateEditor({
   enabled,
   onEnabledChange,
@@ -159,12 +240,6 @@ export function PreChatGateEditor({
   fields,
   onFieldsChange,
 }: PreChatGateEditorProps) {
-  function updateField(id: string, patch: Partial<PreChatFormField>) {
-    onFieldsChange(
-      fields.map((field) => (field.id === id ? { ...field, ...patch } : field))
-    );
-  }
-
   function handleToggle(enabledNext: boolean) {
     onEnabledChange(enabledNext);
     if (enabledNext && fields.length === 0) {
@@ -173,7 +248,7 @@ export function PreChatGateEditor({
   }
 
   return (
-    <div className="space-y-4 rounded-xl border p-4">
+    <div className="space-y-4">
       <div className="flex items-center justify-between gap-4">
         <div>
           <Label htmlFor="pre_chat_gate">Pre-chat lead form</Label>
@@ -181,64 +256,24 @@ export function PreChatGateEditor({
             Visitors complete a form before chatting with your bot.
           </p>
         </div>
-        <Switch id="pre_chat_gate" checked={enabled} onCheckedChange={handleToggle} />
+        <Switch
+          id="pre_chat_gate"
+          checked={enabled}
+          onCheckedChange={handleToggle}
+          className="shrink-0"
+        />
       </div>
 
-      {enabled && (
-        <>
-          <div className="space-y-2">
-            <Label htmlFor="pre_chat_gate_title">Form title</Label>
-            <Input
-              id="pre_chat_gate_title"
-              value={title}
-              onChange={(e) => onTitleChange(e.target.value)}
-              placeholder="Before we chat"
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="pre_chat_gate_description">Description</Label>
-            <Textarea
-              id="pre_chat_gate_description"
-              rows={2}
-              value={description}
-              onChange={(e) => onDescriptionChange(e.target.value)}
-              placeholder="Share a few details so we can help you faster."
-            />
-          </div>
-
-          <div className="space-y-3">
-            <div>
-              <Label>Form fields</Label>
-              <p className="text-sm text-muted-foreground">
-                Drag fields to change the order visitors see them in.
-              </p>
-            </div>
-            <SortableList
-              items={fields}
-              onReorder={onFieldsChange}
-              renderItem={(field) => (
-                <PreChatFieldCard
-                  field={field}
-                  onUpdate={(patch) => updateField(field.id, patch)}
-                  onRemove={() =>
-                    onFieldsChange(fields.filter((item) => item.id !== field.id))
-                  }
-                  canRemove={fields.length > 1}
-                />
-              )}
-            />
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => onFieldsChange([...fields, newField()])}
-            >
-              <Plus className="mr-2 h-4 w-4" />
-              Add field
-            </Button>
-          </div>
-        </>
-      )}
+      {enabled ? (
+        <PreChatGateFields
+          title={title}
+          onTitleChange={onTitleChange}
+          description={description}
+          onDescriptionChange={onDescriptionChange}
+          fields={fields}
+          onFieldsChange={onFieldsChange}
+        />
+      ) : null}
     </div>
   );
 }

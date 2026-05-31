@@ -14,6 +14,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { ChatPreview } from "@/components/chatbot/chat-preview";
+import { CopyableId } from "@/components/dashboard/copyable-id";
 import type { Chatbot } from "@/types/database";
 
 export default async function ChatbotDetailPage({
@@ -118,6 +119,7 @@ export default async function ChatbotDetailPage({
             <CardTitle>Details</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
+            <CopyableId value={id} />
             <div className="flex justify-between">
               <span className="text-muted-foreground">Goal</span>
               <span className="capitalize">{bot.goal.replace("_", " ")}</span>

@@ -3,11 +3,8 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Chatbot, WidgetPosition } from "@/types/database";
-import { updateChatbotAppearance } from "@/lib/actions/chatbot";
-import {
-  DEFAULT_PRE_CHAT_FIELDS,
-  normalizePreChatFields,
-} from "@/lib/pre-chat-form";
+import { updateChatbotWidgetStyling } from "@/lib/actions/chatbot";
+import { ChatbotLogoUpload } from "@/components/chatbot/chatbot-logo-upload";
 import { SubscriptionFeaturesPanel } from "@/components/chatbot/subscription-features-panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,24 +34,13 @@ export function StepAppearance({
 }: StepAppearanceProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [logoUrl, setLogoUrl] = useState<string | null>(chatbot.logo_url);
   const [form, setForm] = useState({
     welcome_message: chatbot.welcome_message,
     placeholder_text: chatbot.placeholder_text,
     primary_color: chatbot.primary_color,
     avatar_text: chatbot.avatar_text,
     position: chatbot.position,
-    lead_capture_enabled: leadCaptureAllowed && chatbot.lead_capture_enabled,
-    lead_capture_prompt: chatbot.lead_capture_prompt ?? "",
-    pre_chat_gate_enabled:
-      leadCaptureAllowed && chatbot.pre_chat_gate_enabled,
-    pre_chat_gate_title: chatbot.pre_chat_gate_title ?? "Before we chat",
-    pre_chat_gate_description: chatbot.pre_chat_gate_description ?? "",
-    pre_chat_gate_fields: normalizePreChatFields(
-      chatbot.pre_chat_gate_fields?.length
-        ? chatbot.pre_chat_gate_fields
-        : DEFAULT_PRE_CHAT_FIELDS
-    ),
-    escalation_email: chatbot.escalation_email ?? "",
   });
 
   function patchForm(patch: Partial<typeof form>) {
@@ -65,7 +51,7 @@ export function StepAppearance({
     e.preventDefault();
     startTransition(async () => {
       try {
-        await updateChatbotAppearance(chatbotId, form);
+        await updateChatbotWidgetStyling(chatbotId, form);
         toast.success("Appearance saved");
         router.push(`/dashboard/chatbots/${chatbotId}/builder?step=4`);
       } catch {
@@ -74,7 +60,7 @@ export function StepAppearance({
     });
   }
 
-  const previewBot = { ...chatbot, ...form };
+  const previewBot = { ...chatbot, ...form, logo_url: logoUrl };
 
   return (
     <div className="grid gap-8 lg:grid-cols-2">
@@ -140,6 +126,13 @@ export function StepAppearance({
               />
             </div>
           </div>
+          <ChatbotLogoUpload
+            chatbotId={chatbotId}
+            logoUrl={logoUrl}
+            primaryColor={form.primary_color}
+            avatarText={form.avatar_text}
+            onLogoChange={setLogoUrl}
+          />
           <div className="space-y-2">
             <Label>Widget position</Label>
             <Select
@@ -160,10 +153,11 @@ export function StepAppearance({
         </div>
 
         <SubscriptionFeaturesPanel
+          chatbotId={chatbotId}
           leadCaptureAllowed={leadCaptureAllowed}
           removeBrandingAllowed={removeBrandingAllowed}
-          form={form}
-          onChange={patchForm}
+          preChatEnabled={chatbot.pre_chat_gate_enabled}
+          inChatEnabled={chatbot.lead_capture_enabled}
         />
 
         <Button type="submit" disabled={pending}>

@@ -9,5 +9,9 @@ export default async function NewChatbotPage() {
 
   const plan = resolvePlan(planContextFromProfile(profile));
 
-  return <NewChatbotChoice aiSetupAllowed={plan.leadCapture} />;
+  return (
+    <div className="mx-auto max-w-3xl">
+      <NewChatbotChoice aiSetupAllowed={plan.leadCapture} />
+    </div>
+  );
 }

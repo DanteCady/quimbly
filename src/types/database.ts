@@ -58,6 +58,7 @@ export interface Chatbot {
   placeholder_text: string;
   primary_color: string;
   avatar_text: string;
+  logo_url: string | null;
   position: WidgetPosition;
   tone: BotTone;
   fallback_message: string;

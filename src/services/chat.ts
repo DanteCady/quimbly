@@ -90,9 +90,7 @@ export async function processChat(input: ChatInput): Promise<ChatResult> {
 
   if (input.mode === "widget" || input.mode === "demo") {
     if (chatbot.status !== "live" && input.mode === "widget") {
-      if (process.env.NODE_ENV !== "development") {
-        throw new Error("Chatbot is not live");
-      }
+      throw new Error("Chatbot is not live");
     }
     if (!validateOrigin(chatbot, input.origin ?? null)) {
       throw new Error("Origin not allowed");
@@ -207,7 +205,7 @@ export async function getPublicChatbotConfig(chatbotId: string) {
   const { data } = await supabase
     .from("chatbots")
     .select(
-      "id, user_id, status, welcome_message, placeholder_text, primary_color, avatar_text, position, lead_capture_enabled, lead_capture_prompt, pre_chat_gate_enabled, pre_chat_gate_title, pre_chat_gate_description, pre_chat_gate_fields, business_name, allowed_domains"
+      "id, user_id, status, welcome_message, placeholder_text, primary_color, avatar_text, logo_url, position, lead_capture_enabled, lead_capture_prompt, pre_chat_gate_enabled, pre_chat_gate_title, pre_chat_gate_description, pre_chat_gate_fields, business_name, allowed_domains"
     )
     .eq("id", chatbotId)
     .single();
@@ -215,12 +213,6 @@ export async function getPublicChatbotConfig(chatbotId: string) {
   if (!data) return { kind: "not_found" as const };
 
   if (data.status !== "live") {
-    if (process.env.NODE_ENV === "development") {
-      return {
-        kind: "ok" as const,
-        config: await sanitizePublicConfig(data),
-      };
-    }
     return { kind: "draft" as const };
   }
 

@@ -24,8 +24,39 @@ interface ChatPreviewProps {
     | "placeholder_text"
     | "primary_color"
     | "avatar_text"
+    | "logo_url"
     | "business_name"
   >;
+}
+
+function WidgetAvatar({
+  logoUrl,
+  avatarText,
+  primaryColor,
+  className,
+}: {
+  logoUrl?: string | null;
+  avatarText: string;
+  primaryColor: string;
+  className?: string;
+}) {
+  if (logoUrl) {
+    return (
+      <div className={className}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={logoUrl} alt="" className="h-full w-full object-cover" />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={className}
+      style={{ backgroundColor: primaryColor }}
+    >
+      {avatarText}
+    </div>
+  );
 }
 
 export function ChatPreview({ chatbot }: ChatPreviewProps) {
@@ -90,9 +121,12 @@ export function ChatPreview({ chatbot }: ChatPreviewProps) {
         className="flex items-center gap-3 px-4 py-3 text-white"
         style={{ backgroundColor: chatbot.primary_color }}
       >
-        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-sm font-bold">
-          {chatbot.avatar_text}
-        </div>
+        <WidgetAvatar
+          logoUrl={chatbot.logo_url}
+          avatarText={chatbot.avatar_text}
+          primaryColor={chatbot.primary_color}
+          className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-white/20 text-sm font-bold text-white"
+        />
         <div>
           <p className="text-sm font-semibold">{chatbot.business_name}</p>
           <p className="text-xs opacity-80">Online</p>

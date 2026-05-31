@@ -33,12 +33,13 @@
   styles.textContent =
     ".quimbly-widget{position:fixed;z-index:999999;font-family:system-ui,-apple-system,sans-serif;color:#18181b;color-scheme:light}" +
     ".quimbly-widget *,.quimbly-widget *::before,.quimbly-widget *::after{box-sizing:border-box}" +
-    ".quimbly-bubble{width:56px;height:56px;border-radius:50%;border:none;cursor:pointer;box-shadow:0 4px 24px rgba(0,0,0,.15);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:18px;transition:transform .2s}" +
+    ".quimbly-bubble{width:56px;height:56px;border-radius:50%;border:none;cursor:pointer;box-shadow:0 4px 24px rgba(0,0,0,.15);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:18px;transition:transform .2s;overflow:hidden}" +
     ".quimbly-bubble:hover{transform:scale(1.05)}" +
     ".quimbly-panel{position:fixed;bottom:80px;width:380px;max-width:calc(100vw - 32px);height:520px;max-height:calc(100vh - 120px);background:#fff;color:#18181b;color-scheme:light;border-radius:16px;box-shadow:0 8px 40px rgba(0,0,0,.12);display:none;flex-direction:column;overflow:hidden;border:1px solid #e4e4e7}" +
     ".quimbly-panel.open{display:flex}" +
     ".quimbly-header{padding:16px;color:#fff;display:flex;align-items:center;gap:12px}" +
-    ".quimbly-header-avatar{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-weight:600;color:#fff}" +
+    ".quimbly-header-avatar{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-weight:600;color:#fff;overflow:hidden}" +
+    ".quimbly-header-avatar img,.quimbly-bubble img{width:100%;height:100%;object-fit:cover;border-radius:50%}" +
     ".quimbly-messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;background:#fafafa;color:#18181b}" +
     ".quimbly-msg{max-width:85%;padding:10px 14px;border-radius:12px;font-size:14px;line-height:1.5}" +
     ".quimbly-msg.user{align-self:flex-end;background:#6366f1;color:#fff;border-bottom-right-radius:4px}" +
@@ -72,21 +73,14 @@
     ".quimbly-prechat p{margin:0;font-size:13px;line-height:1.5;color:#52525b}" +
     ".quimbly-prechat label{display:block;font-size:12px;font-weight:500;margin-bottom:4px;color:#18181b}" +
     ".quimbly-prechat input,.quimbly-prechat textarea{width:100%;border:1px solid #e4e4e7;border-radius:8px;padding:8px 12px;font-size:14px;color:#18181b!important;background:#fff!important;-webkit-text-fill-color:#18181b!important}" +
-    ".quimbly-prechat textarea{min-height:72px;resize:vertical}";
+    ".quimbly-prechat textarea{min-height:72px;resize:vertical}" +
+    ".quimbly-form-error{margin:0 0 8px;padding:10px 12px;border-radius:8px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:13px;line-height:1.45}" +
+    ".quimbly-field-invalid{border-color:#ef4444!important}";
   document.head.appendChild(styles);
 
-  var widget = document.createElement("div");
-  widget.className = "quimbly-widget";
-  document.body.appendChild(widget);
-
-  var bubble = document.createElement("button");
-  bubble.className = "quimbly-bubble";
-  bubble.setAttribute("aria-label", "Open chat");
-  widget.appendChild(bubble);
-
-  var panel = document.createElement("div");
-  panel.className = "quimbly-panel";
-  widget.appendChild(panel);
+  var widget = null;
+  var bubble = null;
+  var panel = null;
 
   function positionWidget(pos) {
     var isLeft = pos === "bottom-left";
@@ -95,16 +89,44 @@
     panel.style[isLeft ? "left" : "right"] = "24px";
   }
 
+  function renderHeaderAvatar() {
+    if (config.logo_url) {
+      return (
+        '<div class="quimbly-header-avatar"><img src="' +
+        escapeHtml(config.logo_url) +
+        '" alt="" /></div>'
+      );
+    }
+    return (
+      '<div class="quimbly-header-avatar">' +
+      escapeHtml(config.avatar_text || "Q") +
+      "</div>"
+    );
+  }
+
   function renderHeader() {
     return (
       '<div class="quimbly-header" style="background:' +
       config.primary_color +
-      '"><div class="quimbly-header-avatar">' +
-      (config.avatar_text || "Q") +
-      '</div><div><strong>' +
-      (config.business_name || "Chat") +
+      '">' +
+      renderHeaderAvatar() +
+      '<div><strong>' +
+      escapeHtml(config.business_name || "Chat") +
       "</strong></div></div>"
     );
+  }
+
+  function renderBubbleLauncher() {
+    bubble.style.background = config.primary_color;
+    bubble.innerHTML = "";
+    if (config.logo_url) {
+      var img = document.createElement("img");
+      img.src = config.logo_url;
+      img.alt = "";
+      bubble.appendChild(img);
+      return;
+    }
+    bubble.textContent = config.avatar_text || "Q";
   }
 
   function escapeHtml(text) {
@@ -217,6 +239,70 @@
       resolutionEl.parentNode.removeChild(resolutionEl);
     }
     resolutionEl = null;
+  }
+
+  function postLead(payload) {
+    return fetch(appUrl + "/api/leads", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }).then(function (r) {
+      return r.json().then(function (body) {
+        return { ok: r.ok, body: body };
+      });
+    });
+  }
+
+  function showFormError(container, beforeNode, message) {
+    var existing = container.querySelector(".quimbly-form-error");
+    var el = existing || document.createElement("div");
+    el.className = "quimbly-form-error";
+    el.setAttribute("role", "alert");
+    el.textContent = message;
+    if (!existing) {
+      container.insertBefore(el, beforeNode);
+    }
+  }
+
+  function clearFormError(container) {
+    var el = container.querySelector(".quimbly-form-error");
+    if (el) el.remove();
+  }
+
+  function validatePreChatSubmission(fields, inputs) {
+    var missingLabel = null;
+
+    fields.forEach(function (field) {
+      var value = inputs[field.id].value.trim();
+      if (field.required && !value) {
+        missingLabel = field.label;
+        inputs[field.id].classList.add("quimbly-field-invalid");
+      } else {
+        inputs[field.id].classList.remove("quimbly-field-invalid");
+      }
+    });
+
+    if (missingLabel) {
+      return missingLabel + " is required.";
+    }
+
+    var email = "";
+    fields.forEach(function (field) {
+      if (field.mapsTo === "email" || field.type === "email") {
+        var value = inputs[field.id].value.trim();
+        if (value) email = value;
+      }
+    });
+
+    if (!email) {
+      return "Please enter your email address.";
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return "Please enter a valid email address.";
+    }
+
+    return null;
   }
 
   function persistConversationId(id) {
@@ -360,6 +446,10 @@
       input.placeholder = field.placeholder || "";
       input.required = !!field.required;
       inputs[field.id] = input;
+      input.addEventListener("input", function () {
+        input.classList.remove("quimbly-field-invalid");
+        clearFormError(formWrap);
+      });
       fieldWrap.appendChild(input);
       formWrap.appendChild(fieldWrap);
     });
@@ -373,36 +463,43 @@
     }
 
     submitBtn.addEventListener("click", function () {
+      clearFormError(formWrap);
+
       var values = {};
-      var valid = true;
       fields.forEach(function (field) {
-        var value = inputs[field.id].value.trim();
-        if (field.required && !value) valid = false;
-        values[field.id] = value;
+        values[field.id] = inputs[field.id].value.trim();
       });
-      if (!valid) return;
+
+      var validationError = validatePreChatSubmission(fields, inputs);
+      if (validationError) {
+        showFormError(formWrap, submitBtn, validationError);
+        return;
+      }
 
       submitBtn.disabled = true;
-      fetch(appUrl + "/api/leads", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          chatbotId: chatbotId,
-          source: "pre_chat_gate",
-          fields: values,
-        }),
+      postLead({
+        chatbotId: chatbotId,
+        source: "pre_chat_gate",
+        fields: values,
       })
-        .then(function (r) {
-          return r.json();
-        })
-        .then(function (data) {
-          if (!data.success) throw new Error(data.error || "Failed");
+        .then(function (res) {
+          if (!res.ok || !res.body.success) {
+            throw new Error(
+              (res.body && res.body.error) ||
+                "Could not submit the form. Please try again."
+            );
+          }
           markGateCompleted();
           renderPanel();
         })
-        .catch(function () {
+        .catch(function (err) {
           submitBtn.disabled = false;
-          alert("Could not submit the form. Please try again.");
+          showFormError(
+            formWrap,
+            submitBtn,
+            (err && err.message) ||
+              "Could not submit the form. Please try again."
+          );
         });
     });
 
@@ -524,27 +621,59 @@
       '<textarea id="q-msg" placeholder="Your question" rows="2"></textarea>' +
       '<button class="quimbly-send" id="q-submit">Submit</button>';
     messagesEl.appendChild(form);
-    document.getElementById("q-submit").addEventListener("click", function () {
-      fetch(appUrl + "/api/leads", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          chatbotId: chatbotId,
-          name: document.getElementById("q-name").value,
-          email: document.getElementById("q-email").value,
-          phone: document.getElementById("q-phone").value || undefined,
-          message: document.getElementById("q-msg").value || undefined,
-          conversationId: conversationId,
-        }),
-      }).then(function () {
-        addMessage("bot", "Thanks! We'll be in touch soon.");
-        showLeadForm = false;
-        form.remove();
-      });
+
+    var submitBtn = document.getElementById("q-submit");
+    submitBtn.addEventListener("click", function () {
+      clearFormError(form);
+
+      var name = document.getElementById("q-name").value.trim();
+      var email = document.getElementById("q-email").value.trim();
+      var phone = document.getElementById("q-phone").value.trim();
+      var message = document.getElementById("q-msg").value.trim();
+
+      if (!name || !email) {
+        showFormError(form, submitBtn, "Name and email are required.");
+        return;
+      }
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showFormError(form, submitBtn, "Please enter a valid email address.");
+        return;
+      }
+
+      submitBtn.disabled = true;
+      postLead({
+        chatbotId: chatbotId,
+        name: name,
+        email: email,
+        phone: phone || undefined,
+        message: message || undefined,
+        conversationId: conversationId,
+      })
+        .then(function (res) {
+          if (!res.ok || !res.body.success) {
+            throw new Error(
+              (res.body && res.body.error) ||
+                "Could not submit the form. Please try again."
+            );
+          }
+          addMessage("bot", "Thanks! We'll be in touch soon.");
+          showLeadForm = false;
+          form.remove();
+        })
+        .catch(function (err) {
+          submitBtn.disabled = false;
+          showFormError(
+            form,
+            submitBtn,
+            (err && err.message) ||
+              "Could not submit the form. Please try again."
+          );
+        });
     });
   }
 
-  bubble.addEventListener("click", function () {
+  function onBubbleClick() {
     if (isOpen && chatInterfaceReady && userMessageCount > 0 && conversationId) {
       if (resolutionEl) {
         finalizeConversation(null, null);
@@ -556,7 +685,27 @@
 
     isOpen = !isOpen;
     panel.classList.toggle("open", isOpen);
-  });
+  }
+
+  function initWidget() {
+    widget = document.createElement("div");
+    widget.className = "quimbly-widget";
+    document.body.appendChild(widget);
+
+    bubble = document.createElement("button");
+    bubble.className = "quimbly-bubble";
+    bubble.setAttribute("aria-label", "Open chat");
+    widget.appendChild(bubble);
+
+    panel = document.createElement("div");
+    panel.className = "quimbly-panel";
+    widget.appendChild(panel);
+
+    bubble.addEventListener("click", onBubbleClick);
+    renderBubbleLauncher();
+    positionWidget(config.position);
+    renderPanel();
+  }
 
   fetch(appUrl + "/api/widget/config/" + chatbotId)
     .then(function (r) {
@@ -578,10 +727,7 @@
         return;
       }
       config = res.body.data;
-      bubble.style.background = config.primary_color;
-      bubble.textContent = config.avatar_text || "Q";
-      positionWidget(config.position);
-      renderPanel();
+      initWidget();
     })
     .catch(function () {
       console.error("[Quimbly] Config load failed");

@@ -1,199 +1,249 @@
 "use client";
 
-import { Globe, History, MessageSquare, Sparkles, Tag } from "lucide-react";
-import type { PreChatFormField } from "@/types/database";
-import { PreChatGateEditor } from "@/components/chatbot/pre-chat-gate-editor";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useTransition } from "react";
+import { ChevronRight } from "lucide-react";
+import {
+  saveInChatLeadCaptureSettings,
+  savePreChatGateSettings,
+} from "@/lib/actions/chatbot";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import Link from "next/link";
-
-export interface LeadCaptureFormState {
-  lead_capture_enabled: boolean;
-  lead_capture_prompt: string;
-  pre_chat_gate_enabled: boolean;
-  pre_chat_gate_title: string;
-  pre_chat_gate_description: string;
-  pre_chat_gate_fields: PreChatFormField[];
-  escalation_email: string;
-}
+import { toast } from "sonner";
 
 interface SubscriptionFeaturesPanelProps {
+  chatbotId: string;
   leadCaptureAllowed: boolean;
   removeBrandingAllowed: boolean;
-  form: LeadCaptureFormState;
-  onChange: (patch: Partial<LeadCaptureFormState>) => void;
+  preChatEnabled: boolean;
+  inChatEnabled: boolean;
 }
 
-const LOCKED_PRO_FEATURES = [
-  {
-    icon: MessageSquare,
-    title: "Pre-chat lead form",
-    description:
-      "Gate chat with a custom form so visitors share contact details before messaging.",
-  },
-  {
-    icon: Sparkles,
-    title: "In-chat lead capture",
-    description:
-      "Collect name and email when the bot can't answer — with optional escalation alerts.",
-  },
-  {
-    icon: Globe,
-    title: "AI website import",
-    description:
-      "Scan your site and auto-build knowledge from your pages (available in the Knowledge step).",
-  },
-  {
-    icon: History,
-    title: "Conversation history",
-    description:
-      "Review full chat threads and resolution status from your dashboard.",
-  },
-] as const;
+function UpgradeBadge({ plan }: { plan: "Pro" | "Creator" }) {
+  return (
+    <Link href="/dashboard/billing">
+      <Badge
+        variant="secondary"
+        className="cursor-pointer border-primary/20 bg-primary/10 font-normal text-primary hover:bg-primary/15"
+      >
+        Upgrade to {plan}
+      </Badge>
+    </Link>
+  );
+}
 
-const LOCKED_CREATOR_FEATURES = [
-  {
-    icon: Tag,
-    title: "Remove Quimbly branding",
-    description: "Hide “Powered by Quimbly” on your embedded widget.",
-  },
-] as const;
-
-function LockedFeatureRow({
-  icon: Icon,
+function FeatureRow({
+  id,
   title,
   description,
+  checked,
+  disabled,
+  configureHref,
+  onToggle,
 }: {
-  icon: typeof MessageSquare;
+  id: string;
   title: string;
   description: string;
+  checked: boolean;
+  disabled?: boolean;
+  configureHref?: string;
+  onToggle?: (checked: boolean) => void;
 }) {
   return (
-    <div className="flex gap-3 rounded-lg border border-dashed bg-muted/10 p-3">
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted">
-        <Icon className="h-4 w-4 text-muted-foreground" />
-      </div>
-      <div className="min-w-0">
-        <p className="text-sm font-medium">{title}</p>
-        <p className="text-sm text-muted-foreground">{description}</p>
+    <div className="flex items-center gap-3 p-4">
+      {configureHref && !disabled ? (
+        <Link
+          href={configureHref}
+          className="min-w-0 flex-1 rounded-md transition-colors hover:bg-muted/40 -m-2 p-2"
+        >
+          <p className="text-sm font-medium">{title}</p>
+          <p className="text-sm text-muted-foreground">{description}</p>
+          {checked ? (
+            <p className="mt-1 text-xs font-medium text-primary">Edit settings</p>
+          ) : null}
+        </Link>
+      ) : (
+        <div className="min-w-0 flex-1">
+          <Label htmlFor={id}>{title}</Label>
+          <p className="text-sm text-muted-foreground">{description}</p>
+        </div>
+      )}
+
+      <div className="flex shrink-0 items-center gap-2">
+        {checked ? (
+          <Badge variant="success" className="hidden sm:inline-flex">
+            On
+          </Badge>
+        ) : null}
+        {configureHref && checked && !disabled ? (
+          <Button variant="ghost" size="icon" className="h-8 w-8 sm:hidden" asChild>
+            <Link href={configureHref} aria-label={`Edit ${title}`}>
+              <ChevronRight className="h-4 w-4" />
+            </Link>
+          </Button>
+        ) : null}
+        <Switch
+          id={id}
+          checked={checked}
+          disabled={disabled}
+          onCheckedChange={onToggle}
+          className="shrink-0"
+        />
       </div>
     </div>
   );
 }
 
 export function SubscriptionFeaturesPanel({
+  chatbotId,
   leadCaptureAllowed,
   removeBrandingAllowed,
-  form,
-  onChange,
+  preChatEnabled,
+  inChatEnabled,
 }: SubscriptionFeaturesPanelProps) {
-  return (
-    <div className="space-y-4 rounded-xl border p-4">
-      <div>
-        <h3 className="text-sm font-semibold">Growth features</h3>
-        <p className="text-sm text-muted-foreground">
-          Lead capture, imports, and advanced widget options by plan.
-        </p>
-      </div>
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
 
-      {leadCaptureAllowed ? (
-        <div className="space-y-4">
-          <PreChatGateEditor
-            enabled={form.pre_chat_gate_enabled}
-            onEnabledChange={(pre_chat_gate_enabled) =>
-              onChange({ pre_chat_gate_enabled })
+  function handlePreChatToggle(checked: boolean) {
+    if (!leadCaptureAllowed || pending) return;
+
+    if (checked) {
+      router.push(`/dashboard/chatbots/${chatbotId}/builder/growth/pre-chat`);
+      return;
+    }
+
+    startTransition(async () => {
+      try {
+        await savePreChatGateSettings(chatbotId, {
+          enabled: false,
+          title: "Before we chat",
+          description: "",
+          fields: [],
+        });
+        toast.success("Pre-chat form turned off");
+        router.refresh();
+      } catch {
+        toast.error("Failed to update pre-chat form");
+      }
+    });
+  }
+
+  function handleInChatToggle(checked: boolean) {
+    if (!leadCaptureAllowed || pending) return;
+
+    if (checked) {
+      router.push(`/dashboard/chatbots/${chatbotId}/builder/growth/in-chat`);
+      return;
+    }
+
+    startTransition(async () => {
+      try {
+        await saveInChatLeadCaptureSettings(chatbotId, {
+          enabled: false,
+          prompt: "",
+          escalation_email: "",
+        });
+        toast.success("In-chat lead capture turned off");
+        router.refresh();
+      } catch {
+        toast.error("Failed to update in-chat lead capture");
+      }
+    });
+  }
+
+  function handleBrandingOpen() {
+    if (!removeBrandingAllowed || pending) return;
+    router.push(`/dashboard/chatbots/${chatbotId}/builder/growth/branding`);
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="space-y-4 rounded-xl border p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-semibold">Lead capture</h3>
+            <p className="text-sm text-muted-foreground">
+              Turn a feature on to configure it on its own page.
+            </p>
+          </div>
+          {!leadCaptureAllowed ? <UpgradeBadge plan="Pro" /> : null}
+        </div>
+
+        <div className="overflow-hidden rounded-lg border">
+          <FeatureRow
+            id="pre_chat_gate"
+            title="Pre-chat form"
+            description="Require a short form before the first message."
+            checked={leadCaptureAllowed && preChatEnabled}
+            disabled={!leadCaptureAllowed || pending}
+            configureHref={
+              leadCaptureAllowed
+                ? `/dashboard/chatbots/${chatbotId}/builder/growth/pre-chat`
+                : undefined
             }
-            title={form.pre_chat_gate_title}
-            onTitleChange={(pre_chat_gate_title) =>
-              onChange({ pre_chat_gate_title })
-            }
-            description={form.pre_chat_gate_description}
-            onDescriptionChange={(pre_chat_gate_description) =>
-              onChange({ pre_chat_gate_description })
-            }
-            fields={form.pre_chat_gate_fields}
-            onFieldsChange={(pre_chat_gate_fields) =>
-              onChange({ pre_chat_gate_fields })
-            }
+            onToggle={handlePreChatToggle}
           />
 
-          <div className="flex items-center justify-between rounded-lg border p-4">
-            <div>
-              <Label htmlFor="lead_capture">In-chat lead capture</Label>
-              <p className="text-sm text-muted-foreground">
-                Collect contact info when the bot can&apos;t answer
-              </p>
-            </div>
-            <Switch
+          <div className="border-t">
+            <FeatureRow
               id="lead_capture"
-              checked={form.lead_capture_enabled}
-              onCheckedChange={(lead_capture_enabled) =>
-                onChange({ lead_capture_enabled })
+              title="In-chat fallback"
+              description="Ask for email when the bot can't answer."
+              checked={leadCaptureAllowed && inChatEnabled}
+              disabled={!leadCaptureAllowed || pending}
+              configureHref={
+                leadCaptureAllowed
+                  ? `/dashboard/chatbots/${chatbotId}/builder/growth/in-chat`
+                  : undefined
               }
+              onToggle={handleInChatToggle}
             />
           </div>
-
-          {form.lead_capture_enabled && (
-            <>
-              <div className="space-y-2">
-                <Label htmlFor="lead_capture_prompt">Lead capture prompt</Label>
-                <Input
-                  id="lead_capture_prompt"
-                  value={form.lead_capture_prompt}
-                  onChange={(e) =>
-                    onChange({ lead_capture_prompt: e.target.value })
-                  }
-                  placeholder="Can I get your email to follow up?"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="escalation_email">Escalation email</Label>
-                <Input
-                  id="escalation_email"
-                  type="email"
-                  value={form.escalation_email}
-                  onChange={(e) =>
-                    onChange({ escalation_email: e.target.value })
-                  }
-                  placeholder="you@company.com"
-                />
-              </div>
-            </>
-          )}
-
-          <p className="text-xs text-muted-foreground">
-            AI website import is configured in the Knowledge step. Conversation
-            history is available in your dashboard on Pro and above.
-          </p>
         </div>
-      ) : (
-        <div className="space-y-3">
-          {LOCKED_PRO_FEATURES.map((feature) => (
-            <LockedFeatureRow key={feature.title} {...feature} />
-          ))}
-          <Button asChild size="sm" className="w-full sm:w-auto">
-            <Link href="/dashboard/billing">Upgrade to Pro</Link>
+
+        {!leadCaptureAllowed ? (
+          <Button asChild size="sm" variant="outline">
+            <Link href="/dashboard/billing">Compare plans</Link>
           </Button>
-        </div>
-      )}
+        ) : null}
+      </div>
 
-      {!removeBrandingAllowed && (
-        <div className="space-y-3 border-t pt-4">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Creator plan
-          </p>
-          {LOCKED_CREATOR_FEATURES.map((feature) => (
-            <LockedFeatureRow key={feature.title} {...feature} />
-          ))}
-          {!leadCaptureAllowed && (
-            <Button asChild variant="outline" size="sm">
-              <Link href="/dashboard/billing">View plans</Link>
-            </Button>
-          )}
+      <div className="space-y-4 rounded-xl border p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-semibold">Widget branding</h3>
+            <p className="text-sm text-muted-foreground">
+              Remove Quimbly attribution from your embed.
+            </p>
+          </div>
+          {!removeBrandingAllowed ? <UpgradeBadge plan="Creator" /> : null}
         </div>
-      )}
+
+        <div className="overflow-hidden rounded-lg border">
+          <FeatureRow
+            id="remove_branding"
+            title="Remove Quimbly branding"
+            description={
+              removeBrandingAllowed
+                ? "Included on your plan — view details."
+                : "Show a clean widget without Quimbly attribution."
+            }
+            checked={removeBrandingAllowed}
+            disabled={!removeBrandingAllowed || pending}
+            configureHref={
+              removeBrandingAllowed
+                ? `/dashboard/chatbots/${chatbotId}/builder/growth/branding`
+                : undefined
+            }
+            onToggle={(checked) => {
+              if (checked) handleBrandingOpen();
+            }}
+          />
+        </div>
+      </div>
     </div>
   );
 }

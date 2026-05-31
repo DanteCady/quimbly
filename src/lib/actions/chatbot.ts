@@ -79,6 +79,101 @@ export async function updateChatbotBasics(
   revalidatePath(`/dashboard/chatbots/${id}`);
 }
 
+export async function updateChatbotWidgetStyling(
+  id: string,
+  data: {
+    welcome_message: string;
+    placeholder_text: string;
+    primary_color: string;
+    avatar_text: string;
+    position: WidgetPosition;
+  }
+) {
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("chatbots")
+    .update({
+      welcome_message: data.welcome_message,
+      placeholder_text: data.placeholder_text,
+      primary_color: data.primary_color,
+      avatar_text: data.avatar_text,
+      position: data.position,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id);
+  if (error) throw new Error(error.message);
+  revalidatePath(`/dashboard/chatbots/${id}/builder`);
+  revalidatePath(`/dashboard/chatbots/${id}`);
+}
+
+export async function savePreChatGateSettings(
+  id: string,
+  data: {
+    enabled: boolean;
+    title: string;
+    description: string;
+    fields: PreChatFormField[];
+  }
+) {
+  const profile = await getProfile();
+  if (!profile) throw new Error("Unauthorized");
+
+  const plan = resolvePlan(planContextFromProfile(profile));
+  if (!plan.leadCapture) throw new Error("Upgrade to Pro to use lead capture");
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("chatbots")
+    .update({
+      pre_chat_gate_enabled: data.enabled,
+      pre_chat_gate_title: data.title || "Before we chat",
+      pre_chat_gate_description: data.description || null,
+      pre_chat_gate_fields: data.enabled
+        ? normalizePreChatFields(data.fields)
+        : [],
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id);
+  if (error) throw new Error(error.message);
+  revalidateGrowthPaths(id);
+}
+
+export async function saveInChatLeadCaptureSettings(
+  id: string,
+  data: {
+    enabled: boolean;
+    prompt: string;
+    escalation_email: string;
+  }
+) {
+  const profile = await getProfile();
+  if (!profile) throw new Error("Unauthorized");
+
+  const plan = resolvePlan(planContextFromProfile(profile));
+  if (!plan.leadCapture) throw new Error("Upgrade to Pro to use lead capture");
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("chatbots")
+    .update({
+      lead_capture_enabled: data.enabled,
+      lead_capture_prompt: data.prompt || null,
+      escalation_email: data.escalation_email || null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id);
+  if (error) throw new Error(error.message);
+  revalidateGrowthPaths(id);
+}
+
+function revalidateGrowthPaths(chatbotId: string) {
+  revalidatePath(`/dashboard/chatbots/${chatbotId}/builder`);
+  revalidatePath(`/dashboard/chatbots/${chatbotId}/builder/growth/pre-chat`);
+  revalidatePath(`/dashboard/chatbots/${chatbotId}/builder/growth/in-chat`);
+  revalidatePath(`/dashboard/chatbots/${chatbotId}/builder/growth/branding`);
+  revalidatePath(`/dashboard/chatbots/${chatbotId}`);
+}
+
 export async function updateChatbotAppearance(
   id: string,
   data: {

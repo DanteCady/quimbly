@@ -1,28 +1,20 @@
 import Link from "next/link";
-import { Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/supabase/server";
 import { planContextFromProfile, resolvePlan } from "@/lib/plans";
-import { formatDateTime } from "@/lib/utils";
 import { relationName } from "@/lib/supabase/helpers";
 import { EmptyState } from "@/components/dashboard/empty-state";
-import { ExportButton } from "@/components/dashboard/export-button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-export default async function LeadsPage() {
+import { LeadsCrm, type LeadCrmRow } from "@/components/dashboard/leads-crm";
+import { Users } from "lucide-react";
+import type { Lead } from "@/types/database";
+
+const PAGE_SIZE = 12;
+
+export default async function LeadsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string; chatbot?: string }>;
+}) {
   const profile = await getProfile();
   if (!profile) return null;
 
@@ -44,65 +36,68 @@ export default async function LeadsPage() {
     );
   }
 
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("leads")
-    .select("*, chatbots(name)")
-    .eq("user_id", profile.id)
-    .order("created_at", { ascending: false })
-    .limit(100);
+  const params = await searchParams;
+  const page = Math.max(1, parseInt(params.page ?? "1", 10) || 1);
+  const chatbotFilter = params.chatbot?.trim() || undefined;
+  const from = (page - 1) * PAGE_SIZE;
+  const to = from + PAGE_SIZE - 1;
 
-  const leads = data ?? [];
+  const supabase = await createClient();
+
+  const [{ data: chatbots }, leadsQuery] = await Promise.all([
+    supabase
+      .from("chatbots")
+      .select("id, name")
+      .eq("user_id", profile.id)
+      .order("name"),
+    (() => {
+      let query = supabase
+        .from("leads")
+        .select("*, chatbots(name)", { count: "exact" })
+        .eq("user_id", profile.id)
+        .order("created_at", { ascending: false });
+
+      if (chatbotFilter) {
+        query = query.eq("chatbot_id", chatbotFilter);
+      }
+
+      return query.range(from, to);
+    })(),
+  ]);
+
+  const { data, count } = leadsQuery;
+  const totalCount = count ?? 0;
+
+  const leads: LeadCrmRow[] = (data ?? []).map((row) => {
+    const lead = row as Lead & {
+      chatbots: { name: string } | { name: string }[] | null;
+    };
+    return {
+      ...lead,
+      chatbotName: relationName(lead.chatbots) ?? "—",
+    };
+  });
+
+  if (totalCount === 0 && !chatbotFilter) {
+    return (
+      <EmptyState
+        icon={Users}
+        title="No leads yet"
+        description="Enable lead capture on your chatbots to start collecting contact information."
+        actionLabel="Manage chatbots"
+        actionHref="/dashboard/chatbots"
+      />
+    );
+  }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <p className="text-muted-foreground">
-          Leads captured from your chatbot conversations.
-        </p>
-        <ExportButton href="/api/export/leads" />
-      </div>
-
-      {leads.length === 0 ? (
-        <EmptyState
-          icon={Users}
-          title="No leads yet"
-          description="Enable lead capture on your chatbots to start collecting contact information."
-          actionLabel="Manage chatbots"
-          actionHref="/dashboard/chatbots"
-        />
-      ) : (
-        <Card>
-          <CardHeader>
-            <CardTitle>All leads</CardTitle>
-            <CardDescription>{leads.length} leads captured</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Chatbot</TableHead>
-                  <TableHead>Date</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {leads.map((lead) => (
-                  <TableRow key={lead.id}>
-                    <TableCell className="font-medium">{lead.name}</TableCell>
-                    <TableCell>{lead.email}</TableCell>
-                    <TableCell>{relationName(lead.chatbots) ?? "—"}</TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {formatDateTime(lead.created_at)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      )}
-    </div>
+    <LeadsCrm
+      leads={leads}
+      chatbots={chatbots ?? []}
+      totalCount={totalCount}
+      page={page}
+      pageSize={PAGE_SIZE}
+      chatbotFilter={chatbotFilter}
+    />
   );
 }

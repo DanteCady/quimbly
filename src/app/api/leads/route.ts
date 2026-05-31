@@ -1,5 +1,11 @@
+import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/admin";
-import { jsonError, jsonOk, parseJsonBody } from "@/lib/api-utils";
+import {
+  jsonError,
+  jsonOk,
+  parseJsonBody,
+  withWidgetCors,
+} from "@/lib/api-utils";
 import { leadRequestSchema } from "@/lib/validations";
 import { logger } from "@/lib/logger";
 import { mapPreChatSubmission, normalizePreChatFields } from "@/lib/pre-chat-form";
@@ -8,31 +14,48 @@ import { enforceLeadCaptureAccess } from "@/services/plan-enforcement";
 import { notifyLeadCaptured } from "@/services/email";
 import type { PreChatFormField } from "@/types/database";
 
+export async function OPTIONS() {
+  return withWidgetCors(new NextResponse(null, { status: 204 }));
+}
+
 export async function POST(request: Request) {
   try {
     const { data, error } = await parseJsonBody(request, leadRequestSchema);
-    if (error) return error;
+    if (error) return withWidgetCors(error);
 
     const supabase = createServiceClient();
 
     const { data: chatbot, error: chatbotError } = await supabase
       .from("chatbots")
       .select(
-        "id, user_id, name, lead_capture_enabled, pre_chat_gate_enabled, pre_chat_gate_fields, escalation_email"
+        "id, user_id, name, status, lead_capture_enabled, pre_chat_gate_enabled, pre_chat_gate_fields, escalation_email"
       )
       .eq("id", data!.chatbotId)
       .single();
 
     if (chatbotError || !chatbot) {
-      return jsonError("Chatbot not found", 404);
+      return withWidgetCors(jsonError("Chatbot not found", 404));
+    }
+
+    if (chatbot.status !== "live") {
+      return withWidgetCors(
+        jsonError(
+          "Chatbot is not published yet. Publish it from the dashboard to activate the widget.",
+          403
+        )
+      );
     }
 
     const isPreChat = data!.source === "pre_chat_gate";
     if (isPreChat && !chatbot.pre_chat_gate_enabled) {
-      return jsonError("Pre-chat lead form is not enabled for this chatbot", 403);
+      return withWidgetCors(
+        jsonError("Pre-chat lead form is not enabled for this chatbot", 403)
+      );
     }
     if (!isPreChat && !chatbot.lead_capture_enabled) {
-      return jsonError("Lead capture is not enabled for this chatbot", 403);
+      return withWidgetCors(
+        jsonError("Lead capture is not enabled for this chatbot", 403)
+      );
     }
 
     const { data: profile } = await supabase
@@ -50,7 +73,7 @@ export async function POST(request: Request) {
     } catch (planErr) {
       const message =
         planErr instanceof Error ? planErr.message : "Plan limit reached";
-      return jsonError(message, 403);
+      return withWidgetCors(jsonError(message, 403));
     }
 
     let name = data!.name;
@@ -67,13 +90,15 @@ export async function POST(request: Request) {
 
       for (const field of fields) {
         if (field.required && !values[field.id]?.trim()) {
-          return jsonError(`${field.label} is required`, 400);
+          return withWidgetCors(jsonError(`${field.label} is required`, 400));
         }
       }
 
       const mapped = mapPreChatSubmission(fields, values);
       if (!mapped.email) {
-        return jsonError("An email field is required in the pre-chat form", 400);
+        return withWidgetCors(
+          jsonError("An email field is required in the pre-chat form", 400)
+        );
       }
 
       name = mapped.name;
@@ -83,7 +108,7 @@ export async function POST(request: Request) {
       metadata = mapped.metadata;
     } else {
       if (!name || !email) {
-        return jsonError("Name and email are required", 400);
+        return withWidgetCors(jsonError("Name and email are required", 400));
       }
     }
 
@@ -105,7 +130,7 @@ export async function POST(request: Request) {
 
     if (insertError || !lead) {
       logger.error("Lead insert failed", insertError);
-      return jsonError("Failed to save lead", 500);
+      return withWidgetCors(jsonError("Failed to save lead", 500));
     }
 
     await notifyLeadCaptured({
@@ -115,9 +140,9 @@ export async function POST(request: Request) {
       escalationEmail: chatbot.escalation_email,
     });
 
-    return jsonOk({ id: lead.id }, 201);
+    return withWidgetCors(jsonOk({ id: lead.id }, 201));
   } catch (err) {
     logger.error("Lead capture failed", err);
-    return jsonError("Failed to capture lead", 500);
+    return withWidgetCors(jsonError("Failed to capture lead", 500));
   }
 }

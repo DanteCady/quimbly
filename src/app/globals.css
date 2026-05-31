@@ -12,6 +12,8 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
   --color-q-ink: var(--q-ink);
   --color-q-muted: var(--q-muted);
   --color-q-surface: var(--q-surface);
@@ -43,6 +45,8 @@
   --muted: var(--q-surface);
   --muted-foreground: var(--q-muted);
   --border: var(--q-border);
+  --input: var(--q-surface-2);
+  --ring: var(--q-purple);
 }
 
 .dark {
@@ -61,6 +65,8 @@
   --muted: var(--q-surface);
   --muted-foreground: var(--q-muted);
   --border: var(--q-border);
+  --input: var(--q-surface-2);
+  --ring: var(--q-purple);
 }
 
 html {
