@@ -1,66 +1,74 @@
 import Image from "next/image";
 import Link from "next/link";
+import {
+  brand,
+  brandLogoSizes,
+  type BrandLogoSize,
+} from "@/lib/brand";
 import { cn } from "@/lib/utils";
 
 type BrandLogoProps = {
+  size?: BrandLogoSize;
+  showWordmark?: boolean;
+  stacked?: boolean;
+  linked?: boolean;
+  href?: string;
   className?: string;
   iconClassName?: string;
-  showWordmark?: boolean;
-  href?: string;
-  size?: "sm" | "md" | "lg" | "xl";
-  stacked?: boolean;
-};
-
-const sizes = {
-  sm: { icon: 40, word: "text-lg" },
-  md: { icon: 48, word: "text-xl" },
-  lg: { icon: 64, word: "text-2xl" },
-  xl: { icon: 80, word: "text-3xl" },
 };
 
 export function BrandLogo({
+  size = "header",
+  showWordmark = false,
+  stacked = false,
+  linked = true,
+  href = brand.homeHref,
   className,
   iconClassName,
-  showWordmark = true,
-  href = "/",
-  size = "md",
-  stacked = false,
 }: BrandLogoProps) {
-  const s = sizes[size];
-  const content = (
+  const config = brandLogoSizes[size];
+  const px = config.px;
+
+  const image = (
+    <Image
+      src={brand.markSrc}
+      alt=""
+      width={px}
+      height={px}
+      className={cn(config.imageClass, iconClassName)}
+      priority={size === "header" || size === "auth"}
+      loading={size === "header" || size === "auth" ? undefined : "lazy"}
+    />
+  );
+
+  const body = (
     <>
-      <Image
-        src="/quimbly-icon.png"
-        alt=""
-        width={s.icon}
-        height={s.icon}
-        className={cn("shrink-0 drop-shadow-sm drop-shadow-q-purple/20", iconClassName)}
-        priority
-      />
+      {image}
       {showWordmark && (
-        <span
-          className={cn(
-            "font-display font-semibold tracking-tight gradient-text",
-            s.word
-          )}
-        >
-          Quimbly
+        <span className={cn("gradient-text font-display", config.wordClass)}>
+          {brand.name}
         </span>
       )}
     </>
   );
 
+  const layoutClass = cn(
+    "inline-flex shrink-0 items-center gap-2.5 leading-none",
+    stacked && "flex-col gap-3 text-center",
+    className
+  );
+
+  if (!linked) {
+    return <span className={layoutClass}>{body}</span>;
+  }
+
   return (
     <Link
       href={href}
-      className={cn(
-        "inline-flex items-center gap-3",
-        stacked && "flex-col gap-4 text-center",
-        className
-      )}
-      aria-label="Quimbly home"
+      className={cn(layoutClass, "transition-opacity hover:opacity-95")}
+      aria-label={`${brand.name} home`}
     >
-      {content}
+      {body}
     </Link>
   );
 }

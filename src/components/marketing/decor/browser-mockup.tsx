@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
+import { brand } from "@/lib/brand";
 
 export function BrowserMockup() {
   const reduce = useReducedMotion();
@@ -38,11 +39,11 @@ export function BrowserMockup() {
           >
             <div className="flex items-center gap-2 bg-gradient-to-r from-q-cyan to-q-purple px-3 py-2.5 text-white">
               <Image
-                src="/quimbly-icon.png"
+                src={brand.markSrc}
                 alt=""
                 width={24}
                 height={24}
-                className="rounded-full bg-white/20"
+                className="rounded-full bg-white/20 object-contain"
                 aria-hidden
               />
               <div>

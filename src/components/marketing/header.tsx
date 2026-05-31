@@ -21,8 +21,8 @@ export function MarketingHeader() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-border/80 bg-background/90 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-5 md:px-8">
-        <BrandLogo size="md" showWordmark />
+      <div className="mx-auto flex h-20 max-w-6xl items-center gap-4 px-5 md:px-8">
+        <BrandLogo size="header" />
 
         <nav className="hidden flex-1 justify-center gap-1 md:flex" aria-label="Main">
           {nav.map((item) => (

@@ -1,8 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
-import { Sparkles } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { completeOnboarding } from "@/lib/actions/chatbot";
+import { BrandLogo } from "@/components/marketing/ui/brand-logo";
+import { brand } from "@/lib/brand";
+import { SignOutButton } from "@/components/dashboard/sign-out-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,12 +30,22 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-background to-muted/30 p-6">
+    <div className="relative flex min-h-screen items-center justify-center bg-gradient-to-b from-background to-muted/30 p-6">
+      <div className="absolute left-4 top-4 md:left-6 md:top-6">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden />
+          Back to home
+        </Link>
+      </div>
+      <div className="absolute right-4 top-4 md:right-6 md:top-6">
+        <SignOutButton variant="ghost" />
+      </div>
       <div className="w-full max-w-md">
-        <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-            <Sparkles className="h-6 w-6" />
-          </div>
+        <div className="mb-8 flex flex-col items-center text-center">
+          <BrandLogo size="auth" stacked href={brand.homeHref} className="mb-4" />
           <h1 className="text-2xl font-bold">Welcome to Quimbly</h1>
           <p className="mt-2 text-muted-foreground">
             Let&apos;s set up your account so you can start building chatbots.

@@ -26,7 +26,7 @@ export function MarketingFooter() {
       <div className="mx-auto max-w-6xl">
         <div className="grid gap-12 md:grid-cols-4">
           <div>
-            <BrandLogo size="md" />
+            <BrandLogo size="footer" />
             <p className="mt-4 text-sm leading-relaxed text-q-muted">
               AI chatbots trained on your business knowledge. Built for teams that need
               answers without enterprise bloat.

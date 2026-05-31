@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import { brand } from "@/lib/brand";
 import { ThemeProvider } from "@/components/theme-provider";
 import "./globals.css";
 
@@ -23,8 +24,14 @@ export const metadata: Metadata = {
   description:
     "Launch an AI chatbot for your business in minutes. Train on your website, FAQs, and docs. Embed anywhere. Capture leads.",
   icons: {
-    icon: [{ url: "/quimbly-icon.png", sizes: "512x512", type: "image/png" }],
-    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: brand.icons.favicon16, sizes: "16x16", type: "image/png" },
+      { url: brand.icons.favicon32, sizes: "32x32", type: "image/png" },
+      { url: brand.icons.icon512, sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: brand.icons.apple, sizes: "180x180", type: "image/png" }],
+    shortcut: "/favicon.ico",
   },
 };
 
