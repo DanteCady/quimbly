@@ -1,10 +1,13 @@
 import { Suspense } from "react";
-import LoginPage from "./login-content";
+import { isGoogleOAuthConfigured } from "@/lib/auth/env";
+import LoginContent from "./login-content";
 
 export default function Page() {
+  const googleEnabled = isGoogleOAuthConfigured();
+
   return (
     <Suspense fallback={<div className="text-center text-sm text-muted-foreground">Loading…</div>}>
-      <LoginPage />
+      <LoginContent googleEnabled={googleEnabled} />
     </Suspense>
   );
 }

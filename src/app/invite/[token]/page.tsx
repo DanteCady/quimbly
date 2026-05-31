@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { getAuthUser } from "@/lib/auth/session";
 import { createServiceClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { AcceptLicenseButton } from "@/components/dashboard/accept-license-button";
 import { Button } from "@/components/ui/button";
@@ -30,10 +30,7 @@ export default async function InvitePage({ params }: InvitePageProps) {
     .eq("id", license.template_id)
     .maybeSingle();
 
-  const authClient = await createClient();
-  const {
-    data: { user },
-  } = await authClient.auth.getUser();
+  const user = await getAuthUser();
 
   const loginHref = `/login?redirect=${encodeURIComponent(`/invite/${token}`)}`;
   const signupHref = `/signup?redirect=${encodeURIComponent(`/invite/${token}`)}`;

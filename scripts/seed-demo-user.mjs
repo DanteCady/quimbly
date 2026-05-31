@@ -1,15 +1,20 @@
 /**
- * Seeds or refreshes the local demo auth user without deleting chatbots.
+ * Seeds or refreshes the local demo Better Auth user without deleting chatbots.
  *
  * Usage:
  *   npm run seed:demo                         # ensure demo user exists
  *   npm run seed:demo -- --completed          # onboarding complete, keep existing bots
  *   npm run seed:demo -- --completed --sample-bot  # also add Northline sample if none exist
  *
- * Requires .env.local with NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY (or service role).
+ * Requires .env.local with DATABASE_URL (or SUPABASE_DB_URL) and Supabase service key for profile data.
  */
 
+import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
+import { hashPassword } from "better-auth/crypto";
+import pg from "pg";
+
+const { Pool } = pg;
 
 const DEMO_EMAIL = process.env.DEMO_USER_EMAIL ?? "demo@quimbly.dev";
 const DEMO_PASSWORD = process.env.DEMO_USER_PASSWORD ?? "DemoQuimbly123!";
@@ -77,10 +82,77 @@ async function ensureSampleBot(supabase, userId) {
     },
   ]);
 
-  console.log("Added sample chatbot: Website Assistant (Northline HVAC)");
+  console.log("Added sample bot: Website Assistant (Northline HVAC)");
+}
+
+async function ensureAuthUser(pool, email, password, fullName) {
+  const now = new Date();
+  const existing = await pool.query(`SELECT id FROM "user" WHERE email = $1`, [
+    email,
+  ]);
+
+  const hashedPassword = await hashPassword(password);
+  let userId;
+
+  if (existing.rows[0]) {
+    userId = existing.rows[0].id;
+    await pool.query(
+      `UPDATE "user"
+       SET name = $1, "emailVerified" = true, "updatedAt" = $2
+       WHERE id = $3`,
+      [fullName, now, userId]
+    );
+    await pool.query(
+      `UPDATE account
+       SET password = $1, "updatedAt" = $2
+       WHERE "userId" = $3 AND "providerId" = 'credential'`,
+      [hashedPassword, now, userId]
+    );
+    console.log(`Updated existing demo auth user ${email}`);
+  } else {
+    userId = randomUUID();
+    const accountId = randomUUID();
+
+    await pool.query(
+      `INSERT INTO "user" (id, name, email, "emailVerified", "createdAt", "updatedAt")
+       VALUES ($1, $2, $3, true, $4, $4)`,
+      [userId, fullName, email, now]
+    );
+    await pool.query(
+      `INSERT INTO account (id, "accountId", "providerId", "userId", password, "createdAt", "updatedAt")
+       VALUES ($1, $2, 'credential', $3, $4, $5, $5)`,
+      [accountId, email, userId, hashedPassword, now]
+    );
+    console.log(`Created demo auth user ${email}`);
+  }
+
+  return userId;
+}
+
+async function ensureProfileAndSubscription(supabase, userId, email, fullName) {
+  await supabase.from("profiles").upsert({
+    id: userId,
+    email,
+    full_name: fullName,
+    company_name: COMPLETED ? "Northline HVAC" : null,
+    plan: "agency",
+    onboarding_completed: COMPLETED,
+    platform_tour_completed: COMPLETED,
+    updated_at: new Date().toISOString(),
+  });
+
+  await supabase.from("subscriptions").upsert({
+    user_id: userId,
+    plan: "agency",
+    status: "active",
+  });
 }
 
 async function main() {
+  const databaseUrl = requireEnv(
+    "DATABASE_URL or SUPABASE_DB_URL",
+    process.env.DATABASE_URL ?? process.env.SUPABASE_DB_URL
+  );
   const url = requireEnv(
     "NEXT_PUBLIC_SUPABASE_URL",
     process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -104,82 +176,36 @@ async function main() {
     process.exit(1);
   }
 
-  const { data: existingUsers } = await supabase.auth.admin.listUsers();
-  const existing = existingUsers?.users.find((u) => u.email === DEMO_EMAIL);
+  const pool = new Pool({ connectionString: databaseUrl });
 
-  let userId;
+  try {
+    const fullName = COMPLETED ? "Demo User" : "";
+    const userId = await ensureAuthUser(
+      pool,
+      DEMO_EMAIL,
+      DEMO_PASSWORD,
+      fullName
+    );
+    await ensureProfileAndSubscription(supabase, userId, DEMO_EMAIL, fullName);
 
-  if (existing) {
-    userId = existing.id;
-    const { error: updateError } = await supabase.auth.admin.updateUserById(userId, {
-      password: DEMO_PASSWORD,
-      email_confirm: true,
-      user_metadata: {
-        full_name: COMPLETED ? "Demo User" : existing.user_metadata?.full_name ?? "",
-      },
-    });
-    if (updateError) {
-      console.error("Failed to update demo user:", updateError.message);
-      process.exit(1);
-    }
-    console.log(`Updated existing demo user ${DEMO_EMAIL} (chatbots preserved)`);
-  } else {
-    const { data: created, error: createError } = await supabase.auth.admin.createUser({
-      email: DEMO_EMAIL,
-      password: DEMO_PASSWORD,
-      email_confirm: true,
-      user_metadata: { full_name: COMPLETED ? "Demo User" : "" },
-    });
-
-    if (createError || !created.user) {
-      console.error("Failed to create demo user:", createError?.message ?? "unknown error");
-      process.exit(1);
+    if (COMPLETED && SAMPLE_BOT) {
+      await ensureSampleBot(supabase, userId);
     }
 
-    userId = created.user.id;
-    console.log(`Created demo user ${DEMO_EMAIL}`);
+    console.log("\n✓ Demo user ready\n");
+    console.log(`  Email:      ${DEMO_EMAIL}`);
+    console.log(`  Password:   ${DEMO_PASSWORD}`);
+    console.log(`  Access:     Unlimited (all features, no usage caps)`);
+    console.log(`  Onboarding: ${COMPLETED ? "completed" : "pending"}`);
+    if (COMPLETED && !SAMPLE_BOT) {
+      console.log("  Sample bot: not added (use --sample-bot only on a fresh account)");
+    }
+    console.log(
+      `\n  Login: ${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"}/login\n`
+    );
+  } finally {
+    await pool.end();
   }
-
-  const profileUpdate = {
-    plan: "agency",
-    onboarding_completed: COMPLETED,
-    updated_at: new Date().toISOString(),
-  };
-
-  if (COMPLETED) {
-    profileUpdate.full_name = "Demo User";
-    profileUpdate.company_name = "Northline HVAC";
-    profileUpdate.platform_tour_completed = true;
-  }
-
-  const { error: profileError } = await supabase
-    .from("profiles")
-    .update(profileUpdate)
-    .eq("id", userId);
-
-  if (profileError) {
-    console.error("Failed to update profile:", profileError.message);
-    process.exit(1);
-  }
-
-  await supabase
-    .from("subscriptions")
-    .update({ plan: "agency", status: "active" })
-    .eq("user_id", userId);
-
-  if (COMPLETED && SAMPLE_BOT) {
-    await ensureSampleBot(supabase, userId);
-  }
-
-  console.log("\n✓ Demo user ready\n");
-  console.log(`  Email:      ${DEMO_EMAIL}`);
-  console.log(`  Password:   ${DEMO_PASSWORD}`);
-  console.log(`  Access:     Unlimited (all features, no usage caps)`);
-  console.log(`  Onboarding: ${COMPLETED ? "completed" : "pending"}`);
-  if (COMPLETED && !SAMPLE_BOT) {
-    console.log("  Sample bot: not added (use --sample-bot only on a fresh account)");
-  }
-  console.log(`\n  Login: ${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"}/login\n`);
 }
 
 main().catch((err) => {

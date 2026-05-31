@@ -1,11 +1,16 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
+import { AuthAltSignIn } from "@/components/auth/auth-alt-sign-in";
 import { AuthForm } from "@/components/auth/auth-form";
 import { authClient } from "@/lib/auth-client";
 import { signupSchema } from "@/lib/validations";
 
-export default function SignupContent() {
+interface SignupContentProps {
+  googleEnabled: boolean;
+}
+
+export default function SignupContent({ googleEnabled }: SignupContentProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectTo = searchParams.get("redirect") ?? "/dashboard";
@@ -66,7 +71,7 @@ export default function SignupContent() {
           autoComplete: "new-password",
         },
       ]}
-      submitLabel="Create account"
+      submitLabel="Create account with password"
       loadingLabel="Creating account…"
       onSubmit={handleSignup}
       alternateLink={{
@@ -74,6 +79,13 @@ export default function SignupContent() {
         href: loginHref,
         label: "Sign in",
       }}
+      footer={
+        <AuthAltSignIn
+          redirectTo={redirectTo}
+          googleEnabled={googleEnabled}
+          mode="sign-up"
+        />
+      }
     />
   );
 }
