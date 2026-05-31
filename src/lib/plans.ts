@@ -8,6 +8,34 @@ export interface PlanContext {
 
 export type PaidPlanId = Exclude<PlanId, "free">;
 
+export type SupportTier = "standard" | "medium" | "high" | "priority";
+
+export const SUPPORT_SLA: Record<
+  SupportTier,
+  { label: string; shortLabel: string; description: string }
+> = {
+  standard: {
+    label: "Standard email support",
+    shortLabel: "Standard",
+    description: "Email replies within 2 business days.",
+  },
+  medium: {
+    label: "Medium support",
+    shortLabel: "Medium",
+    description: "Email replies within 1–2 business days.",
+  },
+  high: {
+    label: "High support",
+    shortLabel: "High",
+    description: "Email replies within 1 business day.",
+  },
+  priority: {
+    label: "Priority support",
+    shortLabel: "Priority",
+    description: "Front-of-queue email — replies within 4 business hours on business days.",
+  },
+};
+
 export interface PlanConfig {
   id: PlanId;
   name: string;
@@ -25,7 +53,7 @@ export interface PlanConfig {
   removeBranding: boolean;
   clientWorkspaces: boolean;
   whiteLabel: boolean;
-  prioritySupport: boolean;
+  supportTier: SupportTier;
   visualBuilder: boolean;
   widgetCustomization: boolean;
   websiteKnowledge: boolean;
@@ -51,7 +79,7 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     removeBranding: false,
     clientWorkspaces: false,
     whiteLabel: false,
-    prioritySupport: false,
+    supportTier: "standard",
     visualBuilder: false,
     widgetCustomization: false,
     websiteKnowledge: false,
@@ -82,7 +110,7 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     removeBranding: false,
     clientWorkspaces: false,
     whiteLabel: false,
-    prioritySupport: false,
+    supportTier: "standard",
     visualBuilder: false,
     widgetCustomization: false,
     websiteKnowledge: false,
@@ -113,7 +141,7 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     removeBranding: false,
     clientWorkspaces: false,
     whiteLabel: false,
-    prioritySupport: false,
+    supportTier: "medium",
     visualBuilder: false,
     widgetCustomization: true,
     websiteKnowledge: true,
@@ -128,6 +156,7 @@ export const PLANS: Record<PlanId, PlanConfig> = {
       "Conversation history",
       "Digital user tracking",
       "Custom bubble & form styling",
+      "Medium support — 1–2 business day email SLA",
     ],
   },
   creator: {
@@ -147,7 +176,7 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     removeBranding: true,
     clientWorkspaces: false,
     whiteLabel: false,
-    prioritySupport: false,
+    supportTier: "high",
     visualBuilder: true,
     widgetCustomization: true,
     websiteKnowledge: true,
@@ -159,6 +188,7 @@ export const PLANS: Record<PlanId, PlanConfig> = {
       "Reusable bot templates",
       "License templates to clients",
       "Remove Quimbly branding",
+      "High support — 1 business day email SLA",
     ],
   },
   agency: {
@@ -178,7 +208,7 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     removeBranding: true,
     clientWorkspaces: true,
     whiteLabel: true,
-    prioritySupport: true,
+    supportTier: "priority",
     visualBuilder: true,
     widgetCustomization: true,
     websiteKnowledge: true,
@@ -189,7 +219,7 @@ export const PLANS: Record<PlanId, PlanConfig> = {
       "Visual template builder",
       "Multi-client workspaces",
       "White-label-ready widgets",
-      "Priority support",
+      "Priority support — 4 business hour email SLA",
     ],
   },
 };
@@ -211,7 +241,7 @@ export const DEMO_PLAN: PlanConfig = {
   removeBranding: true,
   clientWorkspaces: true,
   whiteLabel: true,
-  prioritySupport: true,
+  supportTier: "priority",
   visualBuilder: true,
   widgetCustomization: true,
   websiteKnowledge: true,
@@ -261,10 +291,23 @@ export function canAccessFeature(
   context: PlanContext | PlanId,
   feature: keyof Omit<
     PlanConfig,
-    "id" | "name" | "audience" | "summary" | "price" | "priceLabel" | "chatbots" | "messagesPerMonth" | "features"
+    | "id"
+    | "name"
+    | "audience"
+    | "summary"
+    | "price"
+    | "priceLabel"
+    | "chatbots"
+    | "messagesPerMonth"
+    | "features"
+    | "supportTier"
   >
 ): boolean {
   return resolvePlan(context)[feature];
+}
+
+export function getPlanSupportTier(context: PlanContext | PlanId): SupportTier {
+  return resolvePlan(context).supportTier;
 }
 
 export function getStripePriceEnvKey(planId: PaidPlanId): string {

@@ -1,4 +1,5 @@
 import { CtaSection } from "@/components/marketing/cta-section";
+import { PricingComparisonTable } from "@/components/marketing/pricing-comparison-table";
 import { PricingSection } from "@/components/marketing/pricing-section";
 import { createMetadata } from "@/lib/seo";
 
@@ -22,7 +23,8 @@ export default function PricingPage() {
           </p>
         </div>
       </section>
-      <PricingSection showHeading={false} />
+      <PricingSection showHeading={false} compareHref={null} />
+      <PricingComparisonTable />
       <CtaSection />
     </>
   );

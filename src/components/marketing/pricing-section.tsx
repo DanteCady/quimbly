@@ -1,12 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { Check } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { PLANS, PLAN_ORDER } from "@/lib/plans";
+import { PLAN_HIGHLIGHTS } from "@/lib/plan-comparison";
 import { cn } from "@/lib/utils";
 import { Reveal, Stagger, StaggerItem } from "@/components/marketing/ui/motion-reveal";
 
-export function PricingSection({ showHeading = true }: { showHeading?: boolean }) {
+export function PricingSection({
+  showHeading = true,
+  compareHref = "/pricing#compare",
+}: {
+  showHeading?: boolean;
+  /** Link to full comparison; pass null to hide the "View more" control. */
+  compareHref?: string | null;
+}) {
   return (
     <section id="pricing" className="section-brand border-b border-border section-py">
       <div className="mx-auto max-w-6xl">
@@ -59,18 +67,27 @@ export function PricingSection({ showHeading = true }: { showHeading?: boolean }
                       </>
                     )}
                   </p>
-                  <ul className="mt-4 flex-1 space-y-2">
-                    {plan.features.map((f) => (
-                      <li key={f} className="flex gap-2 text-sm text-q-muted">
+                  <ul className="mt-4 flex-1 space-y-2.5">
+                    {PLAN_HIGHLIGHTS[planId].map((f) => (
+                      <li key={f} className="flex gap-2 text-sm font-medium text-foreground/90">
                         <Check className="mt-0.5 h-4 w-4 shrink-0 text-q-purple" />
                         {f}
                       </li>
                     ))}
                   </ul>
+                  {compareHref && (
+                    <Link
+                      href={compareHref}
+                      className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-q-purple transition hover:text-q-magenta"
+                    >
+                      View more
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                    </Link>
+                  )}
                   <Link
                     href={isFree ? "/signup" : `/signup?plan=${planId}`}
                     className={cn(
-                      "mt-6 flex h-11 items-center justify-center rounded-full text-sm font-medium",
+                      "mt-4 flex h-11 items-center justify-center rounded-full text-sm font-medium",
                       featured || isFree ? "btn-brand" : "btn-outline"
                     )}
                   >
