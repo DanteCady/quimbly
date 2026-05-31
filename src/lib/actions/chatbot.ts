@@ -21,6 +21,8 @@ import type {
   WidgetPosition,
   PreChatFormField,
 } from "@/types/database";
+import { TelemetryEvents } from "@/lib/telemetry/events";
+import { trackEventFireAndForget } from "@/lib/telemetry/track";
 
 const DEFAULTS = {
   name: "Untitled Chatbot",
@@ -74,6 +76,16 @@ export async function createDraftChatbot(clientWorkspaceId?: string) {
     .single();
 
   if (error || !data) throw new Error("Failed to create chatbot");
+
+  trackEventFireAndForget({
+    name: TelemetryEvents.chatbot_created,
+    userId: profile.id,
+    chatbotId: data.id,
+    clientWorkspaceId: clientWorkspaceId,
+    source: "dashboard",
+    properties: { plan: profile.plan },
+  });
+
   redirect(`/dashboard/chatbots/${data.id}/builder`);
 }
 
@@ -396,6 +408,46 @@ export async function updateChatbotBehavior(
   revalidatePath(`/dashboard/chatbots/${id}`);
 }
 
+function normalizeAllowedDomains(domains: string[]): string[] {
+  const normalized = domains
+    .map((domain) =>
+      domain
+        .trim()
+        .toLowerCase()
+        .replace(/^https?:\/\//, "")
+        .replace(/\/.*$/, "")
+        .replace(/^www\./, "")
+    )
+    .filter(Boolean);
+
+  return [...new Set(normalized)];
+}
+
+export async function updateChatbotDomains(
+  id: string,
+  domains: string[]
+): Promise<void> {
+  const profile = await getProfile();
+  if (!profile) throw new Error("Unauthorized");
+
+  const supabase = await createClient();
+  await assertChatbotOwnership(supabase, id, profile.id);
+
+  const allowed_domains = normalizeAllowedDomains(domains);
+
+  const { error } = await supabase
+    .from("chatbots")
+    .update({
+      allowed_domains: allowed_domains.length ? allowed_domains : null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id);
+
+  if (error) throw new Error(error.message);
+  revalidatePath(`/dashboard/chatbots/${id}/builder`);
+  revalidatePath(`/dashboard/chatbots/${id}`);
+}
+
 export async function publishChatbot(
   id: string,
   options?: { purchaseLicense?: boolean }
@@ -438,6 +490,15 @@ export async function publishChatbot(
     .update({ status: "live", updated_at: new Date().toISOString() })
     .eq("id", id);
   if (error) throw new Error(error.message);
+
+  trackEventFireAndForget({
+    name: TelemetryEvents.chatbot_published,
+    userId: profile.id,
+    chatbotId: id,
+    source: "dashboard",
+    properties: { plan: profile.plan },
+  });
+
   revalidatePath(`/dashboard/chatbots/${id}`);
   revalidatePath("/dashboard/chatbots");
   revalidatePath("/dashboard/billing");

@@ -29,6 +29,7 @@ src/
     ui/                # shadcn primitives
   lib/                 # auth, plans, marketing-copy, supabase clients
     auth/              # Better Auth — auth-integration agent
+    telemetry/         # Product analytics & event schemas — telemetry agent
   services/            # OpenAI, Stripe, usage
 public/
   quimbly-logo.png     # Brand mark (transparent)
@@ -37,7 +38,7 @@ supabase/migrations/   # Schema + RLS
 .cursor/
   agents/              # Subagent definitions
   rules/               # Scoped Cursor rules
-  skills/              # Agent skills (e.g. better-auth-integration)
+  skills/              # Agent skills (e.g. better-auth-integration, saas-telemetry)
 ```
 
 ## Specialized agents
@@ -77,6 +78,15 @@ Invoke via subagent (e.g. `/ui-ux`, `/dashboard-ux`) or `@.cursor/agents/<name>.
 - **Does not own**: Better Auth wiring (auth-integration), marketing landing (ui-ux), post-activation dashboard shell (dashboard-ux), Stripe webhook implementation.
 - **Use when**: Signup funnel redesign, paywall placement, multi-step onboarding wizard, subscription-required gates, activation copy and progress UX.
 
+### 5. Telemetry & Observability (`telemetry`)
+
+- **File**: [`.cursor/agents/telemetry.md`](.cursor/agents/telemetry.md)
+- **Rule**: [`.cursor/rules/quimbly-telemetry.mdc`](.cursor/rules/quimbly-telemetry.mdc) → `src/lib/telemetry/**`, Sentry configs, `usage.ts`, widget metrics hooks
+- **Skill**: [`.cursor/skills/saas-telemetry/SKILL.md`](.cursor/skills/saas-telemetry/SKILL.md)
+- **Mission**: Product analytics (funnels, activation), observability (Sentry, OTel), usage metering (`usage_events`), privacy-safe event schemas, and operator metrics.
+- **Does not own**: Analytics dashboard UI polish (dashboard-ux), Stripe billing logic, auth sessions (consumes identity only).
+- **Use when**: Event instrumentation, error monitoring hardening, funnel tracking, widget telemetry, admin usage metrics, PII-safe analytics design.
+
 ## Orchestration
 
 | Task type | Agent |
@@ -85,10 +95,12 @@ Invoke via subagent (e.g. `/ui-ux`, `/dashboard-ux`) or `@.cursor/agents/<name>.
 | Dashboard, builder, billing UI | **dashboard-ux** |
 | Auth migration, Better Auth plugins, sessions | **auth-integration** |
 | Signup funnel, paywall, activation onboarding | **onboarding** |
+| Product analytics, Sentry, usage instrumentation | **telemetry** |
 | API, webhooks, database (non-auth) | Main agent / backend |
 | Both marketing + dashboard brand pass | **ui-ux** first (tokens), then **dashboard-ux** (apply in shell) |
 | Auth backend + login UI | **auth-integration** first, then **dashboard-ux** for `(auth)/` polish |
 | Paywall + checkout + auth gates | **onboarding** (UX/funnel) + **auth-integration** (Stripe/session) |
+| Funnel events + error monitoring | **telemetry** (instrumentation) + **dashboard-ux** (metrics UI) |
 
 When agents overlap (e.g. sidebar logo), **ui-ux** defines `BrandLogo` and tokens; **dashboard-ux** consumes them in `sidebar.tsx`.
 

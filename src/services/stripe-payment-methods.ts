@@ -90,6 +90,13 @@ export async function createPaymentMethodSetupIntent(
   return { clientSecret: intent.client_secret };
 }
 
+export async function hasOnboardingPaymentMethod(
+  customerId: string
+): Promise<boolean> {
+  const snapshot = await getBillingPaymentMethods(customerId);
+  return Boolean(snapshot.defaultPaymentMethodId ?? snapshot.methods[0]?.id);
+}
+
 export async function setDefaultPaymentMethod(
   customerId: string,
   paymentMethodId: string

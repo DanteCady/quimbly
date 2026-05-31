@@ -3,9 +3,13 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Code, EyeOff, Rocket } from "lucide-react";
+import { Code, EyeOff, Globe, Rocket } from "lucide-react";
 import type { Chatbot } from "@/types/database";
-import { publishChatbot, unpublishChatbot } from "@/lib/actions/chatbot";
+import {
+  publishChatbot,
+  unpublishChatbot,
+  updateChatbotDomains,
+} from "@/lib/actions/chatbot";
 import {
   LiveBotLicenseDialog,
   isLiveBotLicenseError,
@@ -19,6 +23,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { ChatPreview } from "@/components/chatbot/chat-preview";
 import {
   AlertDialog,
@@ -44,8 +50,12 @@ export function StepPublish({
 }: StepPublishProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [domainsPending, startDomainsTransition] = useTransition();
   const [unpublishOpen, setUnpublishOpen] = useState(false);
   const [licenseOpen, setLicenseOpen] = useState(false);
+  const [domainsText, setDomainsText] = useState(
+    (chatbot.allowed_domains ?? []).join("\n")
+  );
   const isLive = chatbot.status === "live";
 
   function handlePublish() {
@@ -79,6 +89,25 @@ export function StepPublish({
     });
   }
 
+  function handleSaveDomains() {
+    const domains = domainsText
+      .split(/[\n,]+/)
+      .map((domain) => domain.trim())
+      .filter(Boolean);
+
+    startDomainsTransition(async () => {
+      try {
+        await updateChatbotDomains(chatbotId, domains);
+        toast.success("Allowed domains updated");
+        router.refresh();
+      } catch (error) {
+        toast.error(
+          error instanceof Error ? error.message : "Failed to save domains"
+        );
+      }
+    });
+  }
+
   return (
     <>
       <div className="grid gap-8 lg:grid-cols-2 lg:items-start">
@@ -100,6 +129,39 @@ export function StepPublish({
               When you publish, visitors can chat with your bot using the embed
               code on your site.
             </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Globe className="h-4 w-4" />
+              Allowed domains
+            </CardTitle>
+            <CardDescription>
+              Restrict the widget to specific sites. Leave empty to allow any
+              domain. One domain per line (e.g. example.com).
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="space-y-2">
+              <Label htmlFor="allowed-domains">Domains</Label>
+              <Textarea
+                id="allowed-domains"
+                rows={4}
+                placeholder={"example.com\napp.example.com"}
+                value={domainsText}
+                onChange={(event) => setDomainsText(event.target.value)}
+              />
+            </div>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={domainsPending}
+              onClick={handleSaveDomains}
+            >
+              {domainsPending ? "Saving..." : "Save domains"}
+            </Button>
           </CardContent>
         </Card>
 

@@ -3,5 +3,6 @@ export const DEMO_USER_EMAIL =
 
 export function isDemoEmail(email: string | null | undefined): boolean {
   if (!email) return false;
+  if (process.env.NODE_ENV === "production") return false;
   return email.toLowerCase() === DEMO_USER_EMAIL.toLowerCase();
 }

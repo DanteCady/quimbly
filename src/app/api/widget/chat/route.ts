@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { jsonError, jsonOk, parseJsonBody } from "@/lib/api-utils";
 import { logger } from "@/lib/logger";
+import { captureApiError } from "@/lib/telemetry/sentry";
 import {
   checkRateLimit,
+  getClientIp,
   getWidgetRateLimit,
 } from "@/lib/rate-limit";
 import { chatRequestSchema } from "@/lib/validations";
@@ -27,16 +29,12 @@ export async function OPTIONS() {
 
 export async function POST(request: Request) {
   try {
-    const ip =
-      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-      "unknown";
-
     const { data, error } = await parseJsonBody(request, chatRequestSchema);
     if (error) return withCors(error);
 
-    const rateKey = `${data.chatbotId}:${ip}`;
+    const rateKey = `${data.chatbotId}:${getClientIp(request)}`;
     const limit = getWidgetRateLimit();
-    const rate = checkRateLimit(rateKey, limit);
+    const rate = await checkRateLimit(rateKey, limit);
 
     if (!rate.allowed) {
       return withCors(jsonError("Rate limit exceeded", 429));
@@ -60,6 +58,7 @@ export async function POST(request: Request) {
   } catch (err) {
     const message = err instanceof Error ? err.message : "Chat failed";
     logger.error("Widget chat failed", err);
+    captureApiError(err, { route: "widget_chat", feature: "chat" });
 
     if (message === "Chatbot not found") {
       return withCors(jsonError(message, 404));
@@ -71,7 +70,12 @@ export async function POST(request: Request) {
       return withCors(jsonError(message, 403));
     }
     if (message === "Monthly message limit reached") {
-      return withCors(jsonError(message, 429));
+      return withCors(
+        jsonError(message, 429, { code: "message_limit_exceeded" })
+      );
+    }
+    if (message === "Subscription inactive — upgrade to restore your chatbot") {
+      return withCors(jsonError(message, 402, { code: "subscription_inactive" }));
     }
 
     return withCors(jsonError(message, 500));

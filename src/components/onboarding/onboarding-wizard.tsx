@@ -1,11 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useTransition } from "react";
-import { goBackOnboardingStep, syncWelcomeAfterCheckout } from "@/lib/actions/onboarding";
+import { useTransition } from "react";
+import { goBackOnboardingStep } from "@/lib/actions/onboarding";
 import { OnboardingShell } from "@/components/onboarding/onboarding-shell";
 import { StepCompany } from "@/components/onboarding/step-company";
 import { StepGoal } from "@/components/onboarding/step-goal";
+import { StepPayment } from "@/components/onboarding/step-payment";
 import { StepPlan } from "@/components/onboarding/step-plan";
 import { StepPreview } from "@/components/onboarding/step-preview";
 import { StepWebsite } from "@/components/onboarding/step-website";
@@ -32,31 +32,10 @@ export function OnboardingWizard({
   checkoutSuccess,
   checkoutCanceled,
 }: OnboardingWizardProps) {
-  const router = useRouter();
   const [, startTransition] = useTransition();
   const companyName = profile.company_name ?? "";
   const fullName = profile.full_name ?? "";
-
-  useEffect(() => {
-    if (!checkoutSuccess || step === "welcome") return;
-
-    let cancelled = false;
-
-    async function pollPayment() {
-      const result = await syncWelcomeAfterCheckout();
-      if (!cancelled && result.ready) router.refresh();
-    }
-
-    void pollPayment();
-    const interval = window.setInterval(() => {
-      void pollPayment();
-    }, 2500);
-
-    return () => {
-      cancelled = true;
-      window.clearInterval(interval);
-    };
-  }, [checkoutSuccess, step, router]);
+  const selectedPlan = state.selected_plan ?? profile.plan;
 
   function handleBack() {
     if (step === "company") return;
@@ -94,14 +73,16 @@ export function OnboardingWizard({
           selectedPlan={state.selected_plan}
           billingInterval={state.billing_interval}
           checkoutCanceled={checkoutCanceled}
-          checkoutPending={checkoutSuccess && step === "plan"}
+        />
+      )}
+      {step === "payment" && (
+        <StepPayment
+          selectedPlan={selectedPlan}
+          checkoutPending={checkoutSuccess && step === "payment"}
         />
       )}
       {step === "welcome" && (
-        <StepWelcome
-          companyName={companyName}
-          planId={state.selected_plan ?? profile.plan}
-        />
+        <StepWelcome companyName={companyName} planId={selectedPlan} />
       )}
     </OnboardingShell>
   );

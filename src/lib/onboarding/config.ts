@@ -8,6 +8,7 @@ export type OnboardingStepId =
   | "website"
   | "preview"
   | "plan"
+  | "payment"
   | "welcome";
 
 export const ONBOARDING_STEPS: OnboardingStepId[] = [
@@ -16,6 +17,7 @@ export const ONBOARDING_STEPS: OnboardingStepId[] = [
   "website",
   "preview",
   "plan",
+  "payment",
   "welcome",
 ];
 
@@ -88,7 +90,12 @@ export const STEP_META: Record<
   },
   plan: {
     title: "Choose your launch plan",
-    subtitle: "Pick the tier that fits how you grow. Secure checkout via Stripe.",
+    subtitle: "Pick the tier that fits how you grow. All plans require a card on file — Free is not charged today.",
+  },
+  payment: {
+    title: "Add your payment method",
+    subtitle:
+      "Secure your account with a card on file. Free plans are not charged — paid plans bill after checkout.",
   },
   welcome: {
     title: "You're ready to launch",

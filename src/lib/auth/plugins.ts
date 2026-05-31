@@ -13,10 +13,7 @@ import {
 import { nextCookies } from "better-auth/next-js";
 import { sendAuthEmail } from "@/lib/auth/email";
 import { getBetterAuthUrl } from "@/lib/auth/env";
-import { getStripeAuthPlans } from "@/lib/auth/stripe-plans";
-import { getStripe, syncSubscriptionFromStripe } from "@/services/stripe";
-import { createServiceClient } from "@/lib/supabase/admin";
-import type { PlanId } from "@/types/database";
+import { getStripe } from "@/services/stripe";
 
 function stripeWebhookSecret(): string {
   return process.env.STRIPE_WEBHOOK_SECRET ?? "whsec_placeholder";
@@ -24,7 +21,6 @@ function stripeWebhookSecret(): string {
 
 export function buildAuthPlugins() {
   const baseUrl = getBetterAuthUrl();
-  const plans = getStripeAuthPlans();
 
   return [
     magicLink({
@@ -81,49 +77,7 @@ export function buildAuthPlugins() {
       stripeClient: getStripe(),
       stripeWebhookSecret: stripeWebhookSecret(),
       createCustomerOnSignUp: true,
-      subscription:
-        plans.length > 0
-          ? {
-              enabled: true,
-              plans,
-              async onSubscriptionComplete({ stripeSubscription, plan }) {
-                await syncSubscriptionFromStripe({
-                  ...stripeSubscription,
-                  metadata: {
-                    ...stripeSubscription.metadata,
-                    userId:
-                      stripeSubscription.metadata.userId ??
-                      stripeSubscription.metadata.referenceId,
-                    planId: plan.name as PlanId,
-                  },
-                });
-              },
-              async onSubscriptionUpdate({ stripeSubscription, subscription }) {
-                await syncSubscriptionFromStripe({
-                  ...stripeSubscription,
-                  metadata: {
-                    ...stripeSubscription.metadata,
-                    userId: subscription.referenceId,
-                    planId: subscription.plan as PlanId,
-                  },
-                });
-              },
-              async onSubscriptionDeleted({ stripeSubscription, subscription }) {
-                const supabase = createServiceClient();
-                const userId = subscription.referenceId;
-                if (userId) {
-                  await supabase
-                    .from("profiles")
-                    .update({ plan: "free" as PlanId })
-                    .eq("id", userId);
-                  await supabase
-                    .from("subscriptions")
-                    .update({ status: "canceled" })
-                    .eq("stripe_subscription_id", stripeSubscription.id);
-                }
-              },
-            }
-          : { enabled: false },
+      subscription: { enabled: false },
     }),
     nextCookies(),
   ];

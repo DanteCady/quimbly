@@ -87,6 +87,23 @@
     );
   }
 
+  function sendPlatformTelemetry(name, properties) {
+    if (!chatbotId || !visitorId) return;
+    try {
+      fetch(appUrl + "/api/telemetry/widget", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        keepalive: true,
+        body: JSON.stringify({
+          name: name,
+          chatbotId: chatbotId,
+          visitorId: visitorId,
+          properties: properties || {},
+        }),
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
   function maybeTrack(flagKey, eventName, payload) {
     var tracking = getTrackingConfig();
     if (!tracking || !tracking.enabled || !tracking[flagKey]) return;
@@ -221,6 +238,7 @@
       isOpen = true;
       panel.classList.add("open");
       maybeTrack("track_widget_open", "widget_open", visitorContext);
+      sendPlatformTelemetry("widget_opened", {});
     }
   }
 
@@ -977,10 +995,13 @@
         body: JSON.stringify(payload),
       })
         .then(function (r) {
-          return r.json();
+          return r.json().then(function (data) {
+            return { ok: r.ok, status: r.status, data: data };
+          });
         })
-        .then(function (data) {
+        .then(function (result) {
           removeTypingIndicator();
+          var data = result.data;
           if (data.success && data.data) {
             persistConversationId(data.data.conversationId);
             addMessage("bot", data.data.reply);
@@ -994,12 +1015,36 @@
               showFeedbackPrompt(false);
             }
           } else {
-            addMessage("bot", "Sorry, something went wrong. Please try again.");
+            var code =
+              data.details && data.details.code ? data.details.code : null;
+            if (code === "message_limit_exceeded") {
+              addMessage(
+                "bot",
+                "This chatbot has reached its monthly message limit. Please try again later or contact the site owner."
+              );
+            } else if (code === "subscription_inactive") {
+              addMessage(
+                "bot",
+                "This chatbot is temporarily unavailable. Please contact the site owner."
+              );
+            } else if (result.status === 429) {
+              addMessage(
+                "bot",
+                "Too many messages in a short time. Please wait a moment and try again."
+              );
+            } else {
+              addMessage("bot", "Sorry, something went wrong. Please try again.");
+              sendPlatformTelemetry("widget_error", {
+                code: code || "chat_failed",
+                status: result.status,
+              });
+            }
           }
         })
         .catch(function () {
           removeTypingIndicator();
           addMessage("bot", "Connection error. Please try again.");
+          sendPlatformTelemetry("widget_error", { code: "connection_error" });
         })
         .finally(function () {
           removeTypingIndicator();
@@ -1106,6 +1151,7 @@
     if (isOpen) {
       hideProactivePrompt(true);
       maybeTrack("track_widget_open", "widget_open", visitorContext);
+      sendPlatformTelemetry("widget_opened", {});
     }
   }
 

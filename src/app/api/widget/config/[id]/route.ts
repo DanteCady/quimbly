@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { jsonError, jsonOk } from "@/lib/api-utils";
 import { logger } from "@/lib/logger";
+import {
+  checkRateLimit,
+  getClientIp,
+  getWidgetRateLimit,
+} from "@/lib/rate-limit";
 import { getPublicChatbotConfig } from "@/services/chat";
 
 const corsHeaders = {
@@ -24,9 +29,16 @@ export async function OPTIONS() {
   return withCors(new NextResponse(null, { status: 204 }));
 }
 
-export async function GET(_request: Request, { params }: RouteParams) {
+export async function GET(request: Request, { params }: RouteParams) {
   try {
     const { id } = await params;
+    const rateKey = `config:${id}:${getClientIp(request)}`;
+    const rate = await checkRateLimit(rateKey, getWidgetRateLimit() * 2);
+
+    if (!rate.allowed) {
+      return withCors(jsonError("Rate limit exceeded", 429));
+    }
+
     const result = await getPublicChatbotConfig(id);
 
     if (result.kind === "not_found") {

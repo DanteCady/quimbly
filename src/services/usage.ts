@@ -1,4 +1,6 @@
 import { resolvePlan, type PlanContext } from "@/lib/plans";
+import { resolveEffectivePlanContext } from "@/lib/effective-plan";
+import { getSubscriptionEntitlement } from "@/lib/subscription-entitlement";
 import { buildLiveChatbotCapacity } from "@/lib/live-chatbot-licensing";
 import { createServiceClient } from "@/lib/supabase/admin";
 
@@ -36,7 +38,9 @@ export async function checkMessageLimit(
   userId: string,
   context: PlanContext
 ): Promise<{ allowed: boolean; used: number; limit: number }> {
-  const plan = resolvePlan(context);
+  const subscription = await getSubscriptionEntitlement(userId);
+  const effectiveContext = resolveEffectivePlanContext(context, subscription);
+  const plan = resolvePlan(effectiveContext);
   const used = await getMonthlyMessageUsage(userId);
   return {
     allowed: !Number.isFinite(plan.messagesPerMonth) || used < plan.messagesPerMonth,

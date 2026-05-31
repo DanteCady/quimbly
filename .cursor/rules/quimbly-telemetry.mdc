@@ -1,0 +1,28 @@
+---
+description: Telemetry, observability, and product analytics standards for Quimbly
+globs: src/lib/telemetry/**,src/lib/analytics/**,src/instrumentation.ts,instrumentation-client.ts,sentry.*.config.ts,src/app/api/telemetry/**,src/services/usage.ts,public/widget/quimbly.js
+alwaysApply: false
+---
+
+# Quimbly telemetry
+
+- **Layers**: product analytics (funnels), observability (Sentry/OTel), billing (`usage_events`)
+- **Module**: `src/lib/telemetry/` — typed events, provider abstraction, noop fallback in dev
+- **Agent**: `.cursor/agents/telemetry.md` · **Skill**: `.cursor/skills/saas-telemetry/SKILL.md`
+
+## Conventions
+
+- Event names: `object_action` snake_case; define in `src/lib/telemetry/events.ts`
+- Server-side track after success; fire-and-forget—never block UX on analytics failures
+- Billable usage → `usage_events` via `src/services/usage.ts`; do not rely on vendor alone
+- Sentry for errors/traces; not for funnel analytics
+- No PII in analytics: no passwords, tokens, full message bodies, or raw emails in properties
+- Widget: `visitor_id` + `chatbot_id` only; validate allowlist on public telemetry routes
+- ~300 lines/file max—split track, client, schema, providers
+
+## Do not
+
+- Commit `.env.local` or vendor secrets
+- Duplicate message billing outside `usage_events`
+- Use "MVP" in UI or comments
+- Scatter untyped `track("foo")` calls across components—use typed helpers

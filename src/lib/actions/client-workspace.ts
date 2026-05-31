@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/supabase/server";
 import { planContextFromProfile } from "@/lib/plans";
 import { enforceClientWorkspaceAccess } from "@/services/plan-enforcement";
+import { TelemetryEvents } from "@/lib/telemetry/events";
+import { trackEventFireAndForget } from "@/lib/telemetry/track";
 
 export interface ClientWorkspaceInput {
   client_name: string;
@@ -38,6 +40,14 @@ export async function createClientWorkspace(data: ClientWorkspaceInput) {
     .single();
 
   if (error) throw new Error(error.message);
+
+  trackEventFireAndForget({
+    name: TelemetryEvents.client_workspace_created,
+    userId: profile.id,
+    clientWorkspaceId: workspace.id,
+    source: "dashboard",
+    properties: { plan: context.plan },
+  });
 
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/clients");

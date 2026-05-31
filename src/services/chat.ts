@@ -1,5 +1,10 @@
 import { createServiceClient } from "@/lib/supabase/admin";
 import { planContextFromProfile, resolvePlan } from "@/lib/plans";
+import {
+  resolveEffectivePlanContext,
+  subscriptionAllowsWidgetChat,
+} from "@/lib/effective-plan";
+import { getSubscriptionEntitlement } from "@/lib/subscription-entitlement";
 import { normalizePreChatFields } from "@/lib/pre-chat-form";
 import {
   DEFAULT_POST_CHAT_FEEDBACK,
@@ -27,6 +32,8 @@ import {
 import { resolveWebsiteCorpusForChat } from "@/services/website-corpus";
 import type { Chatbot, ChatbotFaqItem, ChatbotKnowledgeItem } from "@/types/database";
 import type { PlanId } from "@/types/database";
+import { TelemetryEvents } from "@/lib/telemetry/events";
+import { trackEventFireAndForget } from "@/lib/telemetry/track";
 
 interface ChatInput {
   chatbotId: string;
@@ -178,12 +185,30 @@ export async function processChat(input: ChatInput): Promise<ChatResult> {
     .eq("id", chatbot.user_id)
     .single();
 
+  const subscription = profile
+    ? await getSubscriptionEntitlement(chatbot.user_id)
+    : null;
+
   const planContext = profile
-    ? planContextFromProfile({
-        plan: profile.plan,
-        email: profile.email,
-      })
+    ? resolveEffectivePlanContext(
+        planContextFromProfile({
+          plan: profile.plan,
+          email: profile.email,
+        }),
+        subscription
+      )
     : { plan: "free" as PlanId, email: null };
+
+  if (
+    (input.mode === "widget" || input.mode === "demo") &&
+    profile &&
+    !subscriptionAllowsWidgetChat(
+      { plan: profile.plan, email: profile.email },
+      subscription
+    )
+  ) {
+    throw new Error("Subscription inactive — upgrade to restore your chatbot");
+  }
 
   const limit = await checkMessageLimit(chatbot.user_id, planContext);
   if (!limit.allowed) {
@@ -218,6 +243,16 @@ export async function processChat(input: ChatInput): Promise<ChatResult> {
     role: m.role as "user" | "assistant",
     content: m.content,
   }));
+
+  if (input.mode === "widget" && history.length === 0) {
+    trackEventFireAndForget({
+      name: TelemetryEvents.widget_conversation_started,
+      userId: chatbot.user_id,
+      chatbotId: chatbot.id,
+      source: "widget",
+      properties: { visitor_id: visitorId },
+    });
+  }
 
   await supabase.from("messages").insert({
     conversation_id: conversationId,

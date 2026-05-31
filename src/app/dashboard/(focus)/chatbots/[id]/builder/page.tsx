@@ -8,6 +8,7 @@ import { StepKnowledge } from "@/components/chatbot/step-knowledge";
 import { StepAppearance } from "@/components/chatbot/step-appearance";
 import { StepBehavior } from "@/components/chatbot/step-behavior";
 import { StepPublish } from "@/components/chatbot/step-publish";
+import { BuilderStepTracker } from "@/components/chatbot/builder-step-tracker";
 import type { Chatbot, ChatbotKnowledgeItem } from "@/types/database";
 
 export default async function ChatbotBuilderPage({
@@ -64,6 +65,11 @@ export default async function ChatbotBuilderPage({
 
   return (
     <div className="w-full">
+      <BuilderStepTracker
+        chatbotId={id}
+        step={step}
+        stepName={stepTitles[step - 1] ?? "Unknown"}
+      />
       <div className="mb-6">
         <h2 className="text-lg font-semibold">{bot.name}</h2>
         <p className="text-sm text-muted-foreground">

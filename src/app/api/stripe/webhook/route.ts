@@ -9,6 +9,8 @@ import {
 import { getStripe, syncSubscriptionFromStripe } from "@/services/stripe";
 import { cancelOtherCustomerSubscriptions } from "@/services/stripe-subscriptions";
 import type { PlanId } from "@/types/database";
+import { TelemetryEvents } from "@/lib/telemetry/events";
+import { trackEventFireAndForget } from "@/lib/telemetry/track";
 
 async function syncFromCheckoutSession(session: Stripe.Checkout.Session) {
   if (session.mode !== "subscription" || !session.subscription) return;
@@ -31,6 +33,19 @@ async function syncFromCheckoutSession(session: Stripe.Checkout.Session) {
 
   if (customerId && subscriptionId) {
     await cancelOtherCustomerSubscriptions(customerId, subscriptionId);
+  }
+
+  const userId = session.metadata?.userId;
+  if (userId) {
+    trackEventFireAndForget({
+      name: TelemetryEvents.subscription_upgraded,
+      userId,
+      source: "api",
+      properties: {
+        plan_id: session.metadata?.planId ?? null,
+        stripe_session_id: session.id,
+      },
+    });
   }
 }
 
@@ -100,6 +115,10 @@ export async function POST(request: Request) {
         }
         break;
       }
+
+      case "invoice.payment_failed":
+        await syncFromInvoice(event.data.object as Stripe.Invoice);
+        break;
 
       case "invoice.payment_succeeded":
         await syncFromInvoice(event.data.object as Stripe.Invoice);

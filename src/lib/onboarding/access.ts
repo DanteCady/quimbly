@@ -33,9 +33,12 @@ export function hasActivePaidAccess(
 export function canShowWelcomeStep(
   profile: Profile,
   subscription: SubscriptionSnapshot | null,
-  state: OnboardingState
+  state: OnboardingState,
+  hasPaymentMethod: boolean
 ): boolean {
   if (isDemoEmail(profile.email)) return true;
+  if (!hasPaymentMethod) return false;
+
   if (state.selected_plan === "free") return true;
   return hasActivePaidAccess(profile, subscription);
 }
@@ -44,14 +47,29 @@ export function resolveOnboardingStep(
   profile: Profile,
   subscription: SubscriptionSnapshot | null,
   state: OnboardingState,
-  checkoutSuccess: boolean
+  options: {
+    checkoutSuccess: boolean;
+    hasPaymentMethod: boolean;
+  }
 ): OnboardingState {
-  if (checkoutSuccess && canShowWelcomeStep(profile, subscription, state)) {
-    return { ...state, step: "welcome" };
+  const { checkoutSuccess, hasPaymentMethod } = options;
+
+  if (checkoutSuccess) {
+    if (hasActivePaidAccess(profile, subscription) && hasPaymentMethod) {
+      return { ...state, step: "welcome" };
+    }
+    if (hasActivePaidAccess(profile, subscription)) {
+      return { ...state, step: "payment" };
+    }
+    return { ...state, step: "plan" };
   }
 
   const step = getEffectiveStep(state);
-  if (step === "welcome" && !canShowWelcomeStep(profile, subscription, state)) {
+
+  if (step === "welcome" && !canShowWelcomeStep(profile, subscription, state, hasPaymentMethod)) {
+    if (state.selected_plan === "free" || hasActivePaidAccess(profile, subscription)) {
+      return { ...state, step: "payment" };
+    }
     return { ...state, step: "plan" };
   }
 

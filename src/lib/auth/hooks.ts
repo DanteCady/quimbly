@@ -1,5 +1,7 @@
 import { bootstrapAdminRole } from "@/lib/auth/admin-bootstrap";
 import { createServiceClient } from "@/lib/supabase/admin";
+import { TelemetryEvents } from "@/lib/telemetry/events";
+import { trackEventFireAndForget } from "@/lib/telemetry/track";
 
 export interface AuthProfileUser {
   id: string;
@@ -35,4 +37,10 @@ export async function ensureProfileForUser(user: AuthProfileUser) {
 
 export async function onAfterSignUp(user: AuthProfileUser) {
   await ensureProfileForUser(user);
+
+  trackEventFireAndForget({
+    name: TelemetryEvents.signup_completed,
+    userId: user.id,
+    source: "api",
+  });
 }

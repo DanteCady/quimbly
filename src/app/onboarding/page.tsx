@@ -1,7 +1,7 @@
 import { createClient, getProfile } from "@/lib/supabase/server";
 import { OnboardingWizard } from "@/components/onboarding/onboarding-wizard";
 import {
-  canShowWelcomeStep,
+  resolveOnboardingStep,
   type SubscriptionSnapshot,
 } from "@/lib/onboarding/access";
 import {
@@ -11,12 +11,13 @@ import {
 } from "@/lib/onboarding/config";
 import { isPaidPlan, type PaidPlanId } from "@/lib/plans";
 import { parseBillingInterval } from "@/lib/billing-interval";
+import { hasOnboardingPaymentMethod } from "@/services/stripe-payment-methods";
 import type { PlanId } from "@/types/database";
 
 export default async function OnboardingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ checkout?: string; plan?: string; interval?: string }>;
+  searchParams: Promise<{ checkout?: string; plan?: string; interval?: string; payment?: string }>;
 }) {
   const profile = await getProfile();
   if (!profile) return null;
@@ -63,14 +64,32 @@ export default async function OnboardingPage({
       }
     : null;
 
-  const checkoutSuccess = params.checkout === "success";
+  const checkoutSuccess = params.checkout === "success" || params.payment === "success";
   const checkoutCanceled = params.checkout === "canceled";
 
-  const storedStep = getEffectiveStep(state);
-  const step =
-    checkoutSuccess && canShowWelcomeStep(profile, subscriptionSnapshot, state)
-      ? "welcome"
-      : storedStep;
+  const hasPaymentMethod = profile.stripe_customer_id
+    ? await hasOnboardingPaymentMethod(profile.stripe_customer_id)
+    : false;
+
+  const resolved = resolveOnboardingStep(profile, subscriptionSnapshot, state, {
+    checkoutSuccess,
+    hasPaymentMethod,
+  });
+
+  const step = checkoutCanceled
+    ? "plan"
+    : resolved.step ?? getEffectiveStep(state);
+
+  if (resolved.step !== state.step) {
+    await supabase
+      .from("profiles")
+      .update({
+        onboarding_state: resolved,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", profile.id);
+    state = resolved;
+  }
 
   return (
     <OnboardingWizard

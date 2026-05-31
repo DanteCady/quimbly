@@ -217,6 +217,22 @@ export async function syncSubscriptionFromStripe(
     getSubscriptionPeriodBounds(subscription);
   const item = liveBotItemFromSubscription(subscription);
 
+  const { data: existing } = await supabase
+    .from("subscriptions")
+    .select("id, stripe_subscription_id, past_due_since, status")
+    .eq("user_id", userId)
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  let pastDueSince: string | null = existing?.past_due_since ?? null;
+  if (subscription.status === "past_due" && !pastDueSince) {
+    pastDueSince = new Date().toISOString();
+  }
+  if (subscription.status === "active" || subscription.status === "trialing") {
+    pastDueSince = null;
+  }
+
   const subscriptionRow = {
     user_id: userId,
     stripe_subscription_id: subscription.id,
@@ -231,16 +247,9 @@ export async function syncSubscriptionFromStripe(
     cancel_at_period_end: subscription.cancel_at_period_end,
     live_chatbot_licenses: item?.quantity ?? 0,
     stripe_live_bot_item_id: item?.id ?? null,
+    past_due_since: pastDueSince,
     updated_at: new Date().toISOString(),
   };
-
-  const { data: existing } = await supabase
-    .from("subscriptions")
-    .select("id, stripe_subscription_id")
-    .eq("user_id", userId)
-    .order("updated_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
 
   if (existing && !existing.stripe_subscription_id) {
     await supabase.from("subscriptions").update(subscriptionRow).eq("id", existing.id);

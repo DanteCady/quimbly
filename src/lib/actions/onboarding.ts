@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import {
   nextStep,
+  ONBOARDING_STEPS,
   type OnboardingState,
   type OnboardingStepId,
 } from "@/lib/onboarding/config";
@@ -11,12 +12,21 @@ import { hasActivePaidAccess } from "@/lib/onboarding/access";
 import { isPaidPlan, type PaidPlanId } from "@/lib/plans";
 import { createClient, getProfile } from "@/lib/supabase/server";
 import { createCheckoutSession } from "@/services/stripe";
+import {
+  createPaymentMethodSetupIntent,
+  ensureStripeCustomer,
+  getBillingPaymentMethods,
+  hasOnboardingPaymentMethod,
+  setDefaultPaymentMethod,
+} from "@/services/stripe-payment-methods";
 import { getAppUrl } from "@/lib/utils";
 import {
   DEFAULT_BILLING_INTERVAL,
   type BillingInterval,
 } from "@/lib/billing-interval";
 import type { ChatbotGoal } from "@/types/database";
+import { TelemetryEvents } from "@/lib/telemetry/events";
+import { trackEventFireAndForget } from "@/lib/telemetry/track";
 
 async function requireOnboardingProfile() {
   const profile = await getProfile();
@@ -46,6 +56,13 @@ async function updateOnboardingState(
       updated_at: new Date().toISOString(),
     })
     .eq("id", profileId);
+
+  trackEventFireAndForget({
+    name: TelemetryEvents.onboarding_step_completed,
+    userId: profileId,
+    source: "dashboard",
+    properties: { step: patch.step },
+  });
 
   revalidatePath("/onboarding");
 }
@@ -93,11 +110,11 @@ export async function advanceFromPreview() {
   });
 }
 
-export async function saveSelectedPlan(planId: PaidPlanId | "free") {
+export async function selectFreePlan() {
   const profile = await requireOnboardingProfile();
   await updateOnboardingState(profile.id, {
-    selected_plan: planId,
-    step: "plan",
+    selected_plan: "free",
+    step: "payment",
   });
 }
 
@@ -147,32 +164,100 @@ export async function startOnboardingCheckout(
   return { url: session.url };
 }
 
-export async function completeFreeOnboarding() {
+export async function beginOnboardingPaymentSetup() {
   const profile = await requireOnboardingProfile();
   const supabase = await createClient();
 
-  const previous =
-    (profile.onboarding_state as OnboardingState | null | undefined) ?? {};
+  const customerId = await ensureStripeCustomer(
+    profile.id,
+    profile.email,
+    profile.stripe_customer_id
+  );
 
-  await supabase
-    .from("profiles")
-    .update({
-      plan: "free",
-      onboarding_state: {
-        ...previous,
-        selected_plan: "free",
-        step: "welcome",
-      },
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", profile.id);
+  if (!profile.stripe_customer_id) {
+    await supabase
+      .from("profiles")
+      .update({ stripe_customer_id: customerId })
+      .eq("id", profile.id);
+  }
 
-  await supabase
+  return createPaymentMethodSetupIntent(customerId);
+}
+
+export async function confirmOnboardingPaymentMethod(paymentMethodId?: string) {
+  const profile = await requireOnboardingProfile();
+  const supabase = await createClient();
+  const state = (profile.onboarding_state as OnboardingState | null) ?? {};
+  const selectedPlan = state.selected_plan ?? profile.plan;
+
+  const customerId = await ensureStripeCustomer(
+    profile.id,
+    profile.email,
+    profile.stripe_customer_id
+  );
+
+  if (!profile.stripe_customer_id) {
+    await supabase
+      .from("profiles")
+      .update({ stripe_customer_id: customerId })
+      .eq("id", profile.id);
+  }
+
+  const snapshot = await getBillingPaymentMethods(customerId);
+  const methodId =
+    paymentMethodId ??
+    snapshot.defaultPaymentMethodId ??
+    snapshot.methods[0]?.id ??
+    null;
+
+  if (!methodId) {
+    throw new Error("Add a payment method to continue.");
+  }
+
+  await setDefaultPaymentMethod(customerId, methodId);
+
+  const { data: subscription } = await supabase
     .from("subscriptions")
-    .update({ plan: "free", status: "active" })
-    .eq("user_id", profile.id);
+    .select("plan, status, stripe_subscription_id")
+    .eq("user_id", profile.id)
+    .maybeSingle();
+
+  if (selectedPlan === "free") {
+    await supabase
+      .from("profiles")
+      .update({
+        plan: "free",
+        onboarding_state: { ...state, selected_plan: "free", step: "welcome" },
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", profile.id);
+
+    await supabase
+      .from("subscriptions")
+      .update({ plan: "free", status: "active" })
+      .eq("user_id", profile.id);
+  } else if (isPaidPlan(selectedPlan)) {
+    if (!hasActivePaidAccess(profile, subscription)) {
+      throw new Error("Complete checkout before continuing.");
+    }
+
+    await supabase
+      .from("profiles")
+      .update({
+        onboarding_state: {
+          ...state,
+          selected_plan: subscription?.plan ?? selectedPlan,
+          step: "welcome",
+        },
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", profile.id);
+  } else {
+    throw new Error("Select a plan to continue.");
+  }
 
   revalidatePath("/onboarding");
+  return { ready: true as const };
 }
 
 export async function syncWelcomeAfterCheckout() {
@@ -189,20 +274,27 @@ export async function syncWelcomeAfterCheckout() {
     return { ready: false as const };
   }
 
-  await supabase
-    .from("profiles")
-    .update({
-      onboarding_state: {
-        ...(profile.onboarding_state as OnboardingState),
-        step: "welcome",
-        selected_plan: subscription?.plan ?? profile.plan,
-      },
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", profile.id);
+  const customerId =
+    profile.stripe_customer_id ??
+    (await supabase
+      .from("profiles")
+      .select("stripe_customer_id")
+      .eq("id", profile.id)
+      .single()
+      .then((r) => r.data?.stripe_customer_id));
+
+  if (customerId && (await hasOnboardingPaymentMethod(customerId))) {
+    await confirmOnboardingPaymentMethod();
+    return { ready: true as const, hasPaymentMethod: true as const };
+  }
+
+  await updateOnboardingState(profile.id, {
+    step: "payment",
+    selected_plan: subscription?.plan ?? profile.plan,
+  });
 
   revalidatePath("/onboarding");
-  return { ready: true as const };
+  return { ready: true as const, needsPaymentMethod: true as const };
 }
 
 export async function finishOnboarding() {
@@ -226,6 +318,17 @@ export async function finishOnboarding() {
     throw new Error("Complete checkout before entering the dashboard.");
   }
 
+  if (!profile.stripe_customer_id) {
+    throw new Error("Add a payment method before entering the dashboard.");
+  }
+
+  const hasPaymentMethod = await hasOnboardingPaymentMethod(
+    profile.stripe_customer_id
+  );
+  if (!hasPaymentMethod) {
+    throw new Error("Add a payment method before entering the dashboard.");
+  }
+
   await supabase
     .from("profiles")
     .update({
@@ -238,19 +341,21 @@ export async function finishOnboarding() {
     })
     .eq("id", profile.id);
 
+  trackEventFireAndForget({
+    name: TelemetryEvents.onboarding_completed,
+    userId: profile.id,
+    source: "dashboard",
+    properties: { plan: selectedPlan },
+  });
+
   redirect("/dashboard/chatbots/new");
 }
 
 export async function goBackOnboardingStep(current: OnboardingStepId) {
   const profile = await requireOnboardingProfile();
-  const index = ["company", "goal", "website", "preview", "plan", "welcome"].indexOf(
-    current
-  );
+  const index = ONBOARDING_STEPS.indexOf(current);
   if (index <= 0) return;
 
-  const previous = ["company", "goal", "website", "preview", "plan", "welcome"][
-    index - 1
-  ] as OnboardingStepId;
-
+  const previous = ONBOARDING_STEPS[index - 1] as OnboardingStepId;
   await updateOnboardingState(profile.id, { step: previous });
 }

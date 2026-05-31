@@ -8,12 +8,21 @@ import {
 } from "@/lib/api-utils";
 import { leadRequestSchema } from "@/lib/validations";
 import { logger } from "@/lib/logger";
+import {
+  checkRateLimit,
+  getClientIp,
+  getWidgetRateLimit,
+} from "@/lib/rate-limit";
 import { mapPreChatSubmission, normalizePreChatFields } from "@/lib/pre-chat-form";
 import { activeHoursFromChatbot, isWithinActiveHours } from "@/lib/active-hours";
 import { planContextFromProfile } from "@/lib/plans";
+import { resolveEffectivePlanContext } from "@/lib/effective-plan";
+import { getSubscriptionEntitlement } from "@/lib/subscription-entitlement";
 import { enforceLeadCaptureAccess } from "@/services/plan-enforcement";
 import { notifyLeadCaptured } from "@/services/email";
 import type { PreChatFormField } from "@/types/database";
+import { TelemetryEvents } from "@/lib/telemetry/events";
+import { trackEventFireAndForget } from "@/lib/telemetry/track";
 
 export async function OPTIONS() {
   return withWidgetCors(new NextResponse(null, { status: 204 }));
@@ -23,6 +32,13 @@ export async function POST(request: Request) {
   try {
     const { data, error } = await parseJsonBody(request, leadRequestSchema);
     if (error) return withWidgetCors(error);
+
+    const rateKey = `leads:${data!.chatbotId}:${getClientIp(request)}`;
+    const rate = await checkRateLimit(rateKey, Math.max(10, getWidgetRateLimit() / 3));
+
+    if (!rate.allowed) {
+      return withWidgetCors(jsonError("Rate limit exceeded", 429));
+    }
 
     const supabase = createServiceClient();
 
@@ -75,10 +91,17 @@ export async function POST(request: Request) {
       .eq("id", chatbot.user_id)
       .single();
 
+    const subscription = profile
+      ? await getSubscriptionEntitlement(chatbot.user_id)
+      : null;
+
     try {
       enforceLeadCaptureAccess(
         profile
-          ? planContextFromProfile(profile)
+          ? resolveEffectivePlanContext(
+              planContextFromProfile(profile),
+              subscription
+            )
           : { plan: "free", email: null }
       );
     } catch (planErr) {
@@ -176,6 +199,17 @@ export async function POST(request: Request) {
       email,
       chatbotName: chatbot.name,
       escalationEmail: chatbot.escalation_email,
+    });
+
+    trackEventFireAndForget({
+      name: TelemetryEvents.lead_captured,
+      userId: chatbot.user_id,
+      chatbotId: chatbot.id,
+      source: "widget",
+      properties: {
+        lead_source: isPreChat ? "pre_chat_gate" : "widget",
+        conversation_id: data!.conversationId ?? null,
+      },
     });
 
     return withWidgetCors(jsonOk({ id: lead.id }, 201));
