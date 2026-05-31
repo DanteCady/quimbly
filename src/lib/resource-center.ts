@@ -201,7 +201,7 @@ export const RESOURCE_GUIDES: ResourceGuide[] = [
     steps: [
       "Free and Starter include one website chatbot with core builder access.",
       "Pro adds lead capture, conversation history, tracking, and widget styling.",
-      "Creator adds templates, licensing, and multiple chatbots for niches.",
+      "Creator adds templates and multiple chatbots for niches.",
       "Agency adds client workspaces and higher limits for multi-client work.",
       "Upgrade anytime from Billing — usage limits apply per billing period.",
     ],

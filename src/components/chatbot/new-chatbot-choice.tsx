@@ -32,6 +32,7 @@ interface NewChatbotChoiceProps {
   aiSetupAllowed: boolean;
   templatesAllowed: boolean;
   templates: TemplatePickerItem[];
+  clientWorkspaceId?: string;
 }
 
 type CreationMode = "choose" | "ai" | "template";
@@ -40,6 +41,7 @@ export function NewChatbotChoice({
   aiSetupAllowed,
   templatesAllowed,
   templates,
+  clientWorkspaceId,
 }: NewChatbotChoiceProps) {
   const router = useRouter();
   const [mode, setMode] = useState<CreationMode>("choose");
@@ -58,7 +60,7 @@ export function NewChatbotChoice({
   function handleManual() {
     startManual(async () => {
       try {
-        await createDraftChatbot();
+        await createDraftChatbot(clientWorkspaceId);
       } catch {
         toast.error("Failed to create chatbot");
       }

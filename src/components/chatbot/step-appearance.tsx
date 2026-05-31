@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import type { Chatbot, WidgetPosition } from "@/types/database";
 import { updateChatbotWidgetStyling } from "@/lib/actions/chatbot";
 import { ChatbotLogoUpload } from "@/components/chatbot/chatbot-logo-upload";
+import { WebsiteStyleCapture } from "@/components/chatbot/website-style-capture";
+import type { AppliedWebsiteStyle } from "@/components/chatbot/website-style-capture";
 import { SubscriptionFeaturesPanel } from "@/components/chatbot/subscription-features-panel";
 import {
   DEFAULT_WIDGET_AVATAR_TEXT,
@@ -181,6 +183,24 @@ export function StepAppearance({
             </div>
             {stylingLocked ? <UpgradeBadge /> : null}
           </div>
+
+          {!stylingLocked ? (
+            <WebsiteStyleCapture
+              chatbotId={chatbotId}
+              websiteUrl={chatbot.website_url}
+              disabled={pending}
+              onApplied={(style: AppliedWebsiteStyle) => {
+                patchForm({
+                  primary_color: style.primary_color,
+                  avatar_text: style.avatar_text,
+                  widget_user_bubble_color: style.widget_user_bubble_color ?? "",
+                  widget_panel_background: style.widget_panel_background,
+                  widget_messages_background: style.widget_messages_background,
+                });
+                setLogoUrl(style.logo_url);
+              }}
+            />
+          ) : null}
 
           <div
             className={

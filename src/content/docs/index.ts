@@ -17,7 +17,6 @@ export const DOCS: DocPage[] = [
   { slug: "managing-leads", title: "Managing Leads", description: "View, export, and follow up on captured leads.", section: "Growth" },
   { slug: "conversations", title: "Conversations", description: "Review chat history and visitor interactions.", section: "Growth" },
   { slug: "templates", title: "Bot Templates", description: "Create reusable chatbot templates for your niche.", section: "Creator" },
-  { slug: "licensing", title: "Template Licensing", description: "License templates to clients and agencies.", section: "Creator" },
   { slug: "billing", title: "Billing & Plans", description: "Manage subscriptions and plan limits.", section: "Account" },
   { slug: "troubleshooting", title: "Troubleshooting", description: "Common issues and how to resolve them.", section: "Support" },
 ];

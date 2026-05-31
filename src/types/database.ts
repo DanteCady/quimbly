@@ -211,6 +211,8 @@ export interface ClientWorkspace {
   client_email: string;
   company_name: string | null;
   status: "active" | "inactive";
+  monthly_retainer: number | null;
+  notes: string | null;
   created_at: string;
   updated_at: string;
 }

@@ -5,7 +5,12 @@ import { planContextFromProfile, resolvePlan } from "@/lib/plans";
 import type { TemplatePickerItem } from "@/components/chatbot/template-card";
 import { NewChatbotChoice } from "@/components/chatbot/new-chatbot-choice";
 
-export default async function NewChatbotPage() {
+export default async function NewChatbotPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ client?: string }>;
+}) {
+  const { client: clientWorkspaceId } = await searchParams;
   const profile = await getProfile();
   if (!profile) redirect("/login");
 
@@ -32,6 +37,7 @@ export default async function NewChatbotPage() {
         aiSetupAllowed={plan.leadCapture}
         templatesAllowed={plan.templates}
         templates={templates}
+        clientWorkspaceId={clientWorkspaceId}
       />
     </div>
   );

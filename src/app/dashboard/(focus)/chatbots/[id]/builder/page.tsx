@@ -38,6 +38,19 @@ export default async function ChatbotBuilderPage({
   const plan = resolvePlan(planContextFromProfile(profile));
 
   let knowledge: ChatbotKnowledgeItem[] = [];
+  let clientWorkspaces: { id: string; company_name: string | null; client_name: string }[] =
+    [];
+
+  if (plan.clientWorkspaces) {
+    const { data: workspaces } = await supabase
+      .from("client_workspaces")
+      .select("id, company_name, client_name")
+      .eq("owner_user_id", profile.id)
+      .eq("status", "active")
+      .order("company_name", { ascending: true });
+    clientWorkspaces = workspaces ?? [];
+  }
+
   if (step === 2) {
     const { data } = await supabase
       .from("chatbot_knowledge_items")
@@ -66,6 +79,7 @@ export default async function ChatbotBuilderPage({
           chatbotId={id}
           websiteImportAllowed={plan.leadCapture}
           aiReview={aiReview}
+          clientWorkspaces={clientWorkspaces}
         />
       )}
       {step === 2 && (

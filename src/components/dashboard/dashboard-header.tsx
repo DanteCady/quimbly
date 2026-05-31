@@ -11,7 +11,8 @@ const titles: Record<string, string> = {
   "/dashboard/unanswered": "Unanswered Questions",
   "/dashboard/resources": "Resource Center",
   "/dashboard/templates": "Templates",
-  "/dashboard/client-workspaces": "Client Workspaces",
+  "/dashboard/clients": "Clients",
+  "/dashboard/client-workspaces": "Clients",
   "/dashboard/settings": "Settings",
   "/dashboard/billing": "Billing",
   "/dashboard/onboarding": "Welcome",
@@ -24,8 +25,8 @@ function getTitle(pathname: string): string {
   if (pathname.match(/\/chatbots\/[^/]+$/)) return "Chatbot Overview";
   if (pathname.includes("/chatbots/new")) return "New Chatbot";
   if (pathname.includes("/templates/new")) return "New Template";
-  if (pathname.includes("/licenses")) return "Template Licenses";
   if (pathname.match(/\/conversations\/[^/]+$/)) return "Conversation";
+  if (pathname.match(/\/clients\/[^/]+$/)) return "Client Details";
   if (pathname.match(/\/templates\/[^/]+$/)) return "Template Details";
   return "Dashboard";
 }

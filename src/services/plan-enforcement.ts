@@ -15,7 +15,7 @@ export function enforceTemplateAccess(context: PlanContext): void {
 
 export function enforceLicensingAccess(context: PlanContext): void {
   if (!resolvePlan(context).licensing) {
-    throw new PlanLimitError("Your plan does not include template licensing.");
+    throw new PlanLimitError("Your plan does not include template distribution.");
   }
 }
 

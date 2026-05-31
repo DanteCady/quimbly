@@ -59,10 +59,10 @@ export const heroTabs = [
     ] satisfies HeroChatMsg[],
   },
   {
-    id: "license",
-    label: "License",
+    id: "templates",
+    label: "Templates",
     headline: "Create once. Deploy everywhere.",
-    body: "Agencies package niche bots as templates, license them to clients, and keep core logic separate from local branding.",
+    body: "Agencies package niche bots as reusable templates, spin up client accounts, and keep core logic separate from local branding.",
     chat: [
       { role: "bot", text: "Welcome to Fresh Spa! Ask about treatments or booking." },
       { role: "user", text: "What's included in the HydraFacial?" },
@@ -90,7 +90,7 @@ export const fitCopy = {
       "You run a small business and answer the same questions in email or DMs",
       "You want a chatbot live on your website today—not after a quarter-long rollout",
       "Your budget is self-serve (free to $199/mo), not a six-figure annual contract",
-      "You're an agency packaging niche FAQ bots for clients with templates and licensing",
+      "You're an agency packaging niche FAQ bots for clients with templates and workspaces",
       "You need honest answers from your knowledge—not AI that guesses about pricing or policy",
     ],
   },
@@ -147,7 +147,7 @@ export const testimonials = [
   },
   {
     quote:
-      "I build med spa bots for clients every month. Templates plus licensing means I'm not rebuilding the same FAQ stack from scratch.",
+      "I build med spa bots for clients every month. Reusable templates mean I'm not rebuilding the same FAQ stack from scratch.",
     name: "Priya Shah",
     role: "Agency founder",
     stats: [
@@ -189,7 +189,7 @@ export const platformProducts = [
   {
     id: "templates",
     name: "Templates",
-    tagline: "License at scale",
+    tagline: "Deploy at scale",
     description:
       "Reusable niche bots, client workspaces, and invitation flows for agencies shipping chatbots to many businesses.",
   },
@@ -206,7 +206,7 @@ export const modulesSectionCopy = {
   headline: "Focused features for",
   headlineAccent: "website FAQ bots.",
   intro:
-    "No omnichannel inbox, no voice IVR, no enterprise upsells—just what you need to train, embed, capture leads, and license to clients.",
+    "No omnichannel inbox, no voice IVR, no enterprise upsells—just what you need to train, embed, capture leads, and deploy for clients.",
 } as const;
 
 export const logoMarqueeCopy = {
@@ -258,7 +258,7 @@ export const faqs = [
   },
   {
     q: "Can agencies resell bots to clients?",
-    a: "Creator and Agency plans include templates, licensing, and client workspaces so you can package and license niche bots without rebuilding every FAQ stack from scratch.",
+    a: "Creator and Agency plans include templates and client workspaces so you can package niche bots without rebuilding every FAQ stack from scratch.",
   },
 ] as const;
 

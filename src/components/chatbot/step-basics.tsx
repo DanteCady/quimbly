@@ -30,6 +30,7 @@ interface StepBasicsProps {
   chatbotId: string;
   websiteImportAllowed: boolean;
   aiReview?: boolean;
+  clientWorkspaces?: { id: string; company_name: string | null; client_name: string }[];
 }
 
 export function StepBasics({
@@ -37,6 +38,7 @@ export function StepBasics({
   chatbotId,
   websiteImportAllowed,
   aiReview = false,
+  clientWorkspaces = [],
 }: StepBasicsProps) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
@@ -48,6 +50,7 @@ export function StepBasics({
     website_url: chatbot.website_url ?? "",
     business_description: chatbot.business_description ?? "",
     goal: chatbot.goal,
+    client_workspace_id: chatbot.client_workspace_id ?? "",
   });
 
   function saveBasics(destination: "continue" | "later") {
@@ -57,7 +60,10 @@ export function StepBasics({
 
     startTransition(async () => {
       try {
-        await updateChatbotBasics(chatbotId, form);
+        await updateChatbotBasics(chatbotId, {
+          ...form,
+          client_workspace_id: form.client_workspace_id || null,
+        });
         toast.success(
           destination === "continue"
             ? "Basics saved"
@@ -114,6 +120,32 @@ export function StepBasics({
             required
           />
         </div>
+        {clientWorkspaces.length > 0 ? (
+          <div className="space-y-2">
+            <Label>Client</Label>
+            <Select
+              value={form.client_workspace_id || "none"}
+              onValueChange={(v) =>
+                setForm({
+                  ...form,
+                  client_workspace_id: v === "none" ? "" : v,
+                })
+              }
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Assign to a client" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">No client assigned</SelectItem>
+                {clientWorkspaces.map((ws) => (
+                  <SelectItem key={ws.id} value={ws.id}>
+                    {ws.company_name || ws.client_name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        ) : null}
         <div className="space-y-2">
           <Label htmlFor="website_url">Website URL</Label>
           <Input

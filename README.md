@@ -1,6 +1,6 @@
 # Quimbly
 
-Launch an AI chatbot for your business in minutes. Train it on your website, FAQs, and docs. Embed it anywhere. Capture leads. License bots to clients.
+Launch an AI chatbot for your business in minutes. Train it on your website, FAQs, and docs. Embed it anywhere. Capture leads. Reuse templates across client accounts.
 
 Built for businesses that need answers, leads, and support without enterprise bloat.
 
@@ -86,9 +86,28 @@ Default credentials (override with `DEMO_USER_EMAIL` / `DEMO_USER_PASSWORD` in `
 
 Sign in at [http://localhost:3000/login](http://localhost:3000/login).
 
+### Agency user (local testing)
+
+After the schema is applied:
+
+```bash
+npm run seed:agency
+```
+
+Creates `agency@quimbly.dev` with the Agency plan, three sample client workspaces (linked chatbots, usage, leads, and conversations), and onboarding completed.
+
+Default credentials (override with `AGENCY_USER_EMAIL` / `AGENCY_USER_PASSWORD` in `.env.local`):
+
+| Field | Value |
+|-------|-------|
+| Email | `agency@quimbly.dev` |
+| Password | `AgencyQuimbly123!` |
+
+Use this account to test the agency dashboard, client list, and client detail flows at `/dashboard` and `/dashboard/clients`.
+
 ### RLS notes
 
-All user-owned tables have Row Level Security enabled. Users can only access their own chatbots, leads, conversations, and templates. Licensed template access is scoped via `bot_template_licenses`. Public widget routes use the service role server-side and never expose keys to the browser.
+All user-owned tables have Row Level Security enabled. Users can only access their own chatbots, leads, conversations, and templates. Public widget routes use the service role server-side and never expose keys to the browser.
 
 ## OpenAI setup
 
@@ -112,16 +131,15 @@ Chatbots answer only from configured knowledge. Fallback responses trigger lead 
 
 Paste before `</body>` on any website. The widget loads config from `/api/widget/config/[id]` and sends messages to `/api/widget/chat`.
 
-## Bot templates & licensing
+## Bot templates
 
 Creator and Agency plans can:
 
 1. Create reusable bot templates with base prompts and FAQs
-2. Set visibility: Private, Shareable, or Licensable
-3. Generate client invitation links
-4. License templates to client workspaces
+2. Set visibility: Private or Shareable
+3. Deploy templates into client workspaces from one dashboard
 
-Licensed clients customize business name, branding, and local FAQs without editing the creator's core template.
+Clients customize business name, branding, and local FAQs without editing the creator's core template.
 
 ## Docker
 

@@ -35,8 +35,8 @@ const navItems = [
   { href: "/dashboard/resources", label: "Resource Center", icon: BookOpen },
   { href: "/dashboard/templates", label: "Templates", icon: FileText, feature: "templates" as const },
   {
-    href: "/dashboard/client-workspaces",
-    label: "Client Workspaces",
+    href: "/dashboard/clients",
+    label: "Clients",
     icon: Building2,
     feature: "clientWorkspaces" as const,
   },

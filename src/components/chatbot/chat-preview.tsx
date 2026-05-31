@@ -138,7 +138,11 @@ export function ChatPreview({ chatbot }: ChatPreviewProps) {
   return (
     <div
       className="flex h-[420px] flex-col overflow-hidden rounded-xl border shadow-sm"
-      style={{ backgroundColor: panelBackground }}
+      style={{
+        backgroundColor: panelBackground,
+        color: "#18181b",
+        colorScheme: "light",
+      }}
     >
       <div
         className="flex items-center gap-3 px-4 py-3 text-white"
@@ -169,7 +173,7 @@ export function ChatPreview({ chatbot }: ChatPreviewProps) {
             className={
               msg.role === "user"
                 ? "border-0 text-white"
-                : "border border-border/60 bg-white"
+                : "border border-border/60 bg-white text-zinc-900"
             }
             style={
               msg.role === "user"
@@ -193,6 +197,7 @@ export function ChatPreview({ chatbot }: ChatPreviewProps) {
           onChange={(e) => setInput(e.target.value)}
           placeholder={chatbot.placeholder_text}
           disabled={loading}
+          className="bg-white text-zinc-900 placeholder:text-zinc-500"
         />
         <Button
           type="submit"

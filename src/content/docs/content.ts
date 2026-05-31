@@ -54,15 +54,11 @@ const CONTENT: Record<string, DocSection[]> = {
   ],
   templates: [
     { paragraphs: ["Creator and Agency plans can build reusable bot templates with base prompts, FAQs, and default settings."] },
-    { heading: "Visibility", list: ["Private — only you", "Shareable — link access", "Licensable — clients can subscribe"] },
-  ],
-  licensing: [
-    { paragraphs: ["License templates to clients via invitation links. Clients get a customized bot without editing your core template."] },
-    { heading: "Workflow", list: ["Create template", "Enable licensing", "Generate invitation", "Client accepts and customizes", "Track active licenses"] },
+    { heading: "Visibility", list: ["Private — only you", "Shareable — your team or client accounts"] },
   ],
   billing: [
     { paragraphs: ["Manage your subscription from Dashboard → Billing or Settings. Plans: Starter, Pro, Creator, Agency."] },
-    { heading: "Limits", list: ["Chatbots per plan", "Monthly messages", "Template and licensing access", "Client workspaces (Agency)"] },
+    { heading: "Limits", list: ["Chatbots per plan", "Monthly messages", "Template access", "Client workspaces (Agency)"] },
   ],
   troubleshooting: [
     { paragraphs: ["Common issues and fixes for Quimbly chatbots."] },

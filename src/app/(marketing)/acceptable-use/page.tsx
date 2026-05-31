@@ -43,9 +43,9 @@ export default function AcceptableUsePage() {
         are interacting with an AI assistant unless local regulations require otherwise.
       </p>
 
-      <h2>Licensed templates</h2>
+      <h2>Shared templates</h2>
       <p>
-        Template creators and licensees must ensure chatbot content complies with this
+        Template creators and client accounts must ensure chatbot content complies with this
         policy and applicable industry regulations. Quimbly reserves the right to suspend
         templates or accounts that violate these guidelines.
       </p>

@@ -98,7 +98,7 @@ function rankLink(url: string, origin: string): number {
   }
 }
 
-async function fetchHtml(url: string): Promise<string> {
+export async function fetchPageHtml(url: string): Promise<string> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 
@@ -150,7 +150,7 @@ export async function scrapeWebsite(startUrl: string): Promise<ScrapeResult> {
     visited.add(nextUrl);
     assertSafePublicUrl(nextUrl);
 
-    const html = await fetchHtml(nextUrl);
+    const html = await fetchPageHtml(nextUrl);
     const text = htmlToText(html);
     if (text.length < 80) continue;
 

@@ -113,6 +113,10 @@ export const websiteKnowledgeImportSchema = z.object({
   scope: z.enum(["all", "knowledge", "description"]).default("all"),
 });
 
+export const websiteStyleImportSchema = z.object({
+  websiteUrl: z.string().url().max(2000),
+});
+
 export const aiChatbotSetupSchema = z.object({
   websiteUrl: z.string().url().max(2000),
 });

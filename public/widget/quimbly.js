@@ -633,9 +633,9 @@
 
     var closingId = conversationId;
     var payload = {
-      chatbotId: chatbotId,
-      visitorId: visitorId,
-      resolved: resolved,
+        chatbotId: chatbotId,
+        visitorId: visitorId,
+        resolved: resolved,
     };
     if (rating) payload.rating = rating;
 
@@ -678,10 +678,10 @@
         '<p class="quimbly-feedback-resolution-prompt">' +
         escapeHtml(settings.resolutionPrompt) +
         "</p>" +
-        '<div class="quimbly-resolution-btns">' +
-        '<button type="button" class="quimbly-res-yes" data-resolved="yes">Yes</button>' +
-        '<button type="button" data-resolved="no">Not yet</button>' +
-        "</div>";
+      '<div class="quimbly-resolution-btns">' +
+      '<button type="button" class="quimbly-res-yes" data-resolved="yes">Yes</button>' +
+      '<button type="button" data-resolved="no">Not yet</button>' +
+      "</div>";
     }
     if (settings.rating) {
       html +=
@@ -743,16 +743,16 @@
       resolutionEl
         .querySelector('[data-resolved="no"]')
         .addEventListener("click", function () {
-          removeResolutionPrompt();
-          if (!closeAfterAnswer) {
-            addMessage("bot", "No problem — what else can I help with?");
-          }
-          if (closeAfterAnswer) {
-            isOpen = false;
-            panel.classList.remove("open");
-          }
-          scrollMessages();
-        });
+      removeResolutionPrompt();
+      if (!closeAfterAnswer) {
+        addMessage("bot", "No problem — what else can I help with?");
+      }
+      if (closeAfterAnswer) {
+        isOpen = false;
+        panel.classList.remove("open");
+      }
+      scrollMessages();
+    });
     }
 
     scrollMessages();
@@ -881,9 +881,9 @@
 
       submitBtn.disabled = true;
       postLead({
-        chatbotId: chatbotId,
-        source: "pre_chat_gate",
-        fields: values,
+          chatbotId: chatbotId,
+          source: "pre_chat_gate",
+          fields: values,
         visitorId: visitorId,
         metadata: visitorContext || undefined,
       })
@@ -1050,12 +1050,12 @@
 
       submitBtn.disabled = true;
       postLead({
-        chatbotId: chatbotId,
+          chatbotId: chatbotId,
         name: name,
         email: email,
         phone: phone || undefined,
         message: message || undefined,
-        conversationId: conversationId,
+          conversationId: conversationId,
         visitorId: visitorId,
         metadata: visitorContext || undefined,
       })
@@ -1069,9 +1069,9 @@
           maybeTrack("track_leads", "lead_captured", {
             conversation_id: conversationId,
           });
-          addMessage("bot", "Thanks! We'll be in touch soon.");
-          showLeadForm = false;
-          form.remove();
+        addMessage("bot", "Thanks! We'll be in touch soon.");
+        showLeadForm = false;
+        form.remove();
         })
         .catch(function (err) {
           submitBtn.disabled = false;
@@ -1081,7 +1081,7 @@
             (err && err.message) ||
               "Could not submit the form. Please try again."
           );
-        });
+      });
     });
   }
 

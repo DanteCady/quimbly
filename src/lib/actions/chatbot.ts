@@ -34,7 +34,7 @@ const DEFAULTS = {
   status: "draft" as const,
 };
 
-export async function createDraftChatbot() {
+export async function createDraftChatbot(clientWorkspaceId?: string) {
   const profile = await getProfile();
   if (!profile) redirect("/login");
 
@@ -47,9 +47,26 @@ export async function createDraftChatbot() {
   }
 
   const supabase = await createClient();
+
+  if (clientWorkspaceId) {
+    const { data: workspace } = await supabase
+      .from("client_workspaces")
+      .select("id")
+      .eq("id", clientWorkspaceId)
+      .eq("owner_user_id", profile.id)
+      .single();
+    if (!workspace) {
+      throw new Error("Client workspace not found");
+    }
+  }
+
   const { data, error } = await supabase
     .from("chatbots")
-    .insert({ user_id: profile.id, ...DEFAULTS })
+    .insert({
+      user_id: profile.id,
+      ...DEFAULTS,
+      client_workspace_id: clientWorkspaceId ?? null,
+    })
     .select("id")
     .single();
 
@@ -65,6 +82,7 @@ export async function updateChatbotBasics(
     website_url?: string;
     business_description?: string;
     goal: ChatbotGoal;
+    client_workspace_id?: string | null;
   }
 ) {
   const supabase = await createClient();
@@ -76,6 +94,10 @@ export async function updateChatbotBasics(
       website_url: data.website_url || null,
       business_description: data.business_description || null,
       goal: data.goal,
+      client_workspace_id:
+        data.client_workspace_id === undefined
+          ? undefined
+          : data.client_workspace_id || null,
       updated_at: new Date().toISOString(),
     })
     .eq("id", id);

@@ -68,8 +68,8 @@ const bentoModules = [
   },
   {
     icon: Zap,
-    title: "Client licensing",
-    desc: "Package and deploy bots for agency clients at scale.",
+    title: "Client workspaces",
+    desc: "Manage multiple client accounts from one agency dashboard.",
     span: "lg:col-span-2",
     accent: "from-q-purple/10 to-transparent",
   },

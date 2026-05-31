@@ -25,7 +25,7 @@ export const PLAN_HIGHLIGHTS: Record<PlanId, string[]> = {
     "5 chatbots for templates & niches",
     "25,000 messages/mo",
     "Visual template builder",
-    "License templates to clients",
+    "Reusable bot templates",
   ],
   agency: [
     "50 chatbots across clients",
@@ -202,7 +202,7 @@ export const PLAN_COMPARISON: ComparisonFeature[] = [
   },
   {
     label: "Visual template builder",
-    category: "Templates & licensing",
+    category: "Templates",
     values: {
       free: false,
       starter: false,
@@ -213,18 +213,7 @@ export const PLAN_COMPARISON: ComparisonFeature[] = [
   },
   {
     label: "Reusable bot templates",
-    category: "Templates & licensing",
-    values: {
-      free: false,
-      starter: false,
-      pro: false,
-      creator: true,
-      agency: true,
-    },
-  },
-  {
-    label: "License templates to clients",
-    category: "Templates & licensing",
+    category: "Templates",
     values: {
       free: false,
       starter: false,
@@ -246,7 +235,7 @@ export const PLAN_COMPARISON: ComparisonFeature[] = [
   },
   {
     label: "Multi-client workspaces",
-    category: "Templates & licensing",
+    category: "Templates",
     values: {
       free: false,
       starter: false,

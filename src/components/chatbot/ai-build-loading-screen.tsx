@@ -37,24 +37,24 @@ export function AiBuildLoadingScreen({
         {!reduceMotion && (
           <>
             <motion.span
-              className="absolute inset-0 -m-6 rounded-full bg-primary/20 blur-2xl"
+              className="absolute inset-0 -m-12 rounded-full bg-primary/20 blur-2xl"
               animate={{ scale: [1, 1.15, 1], opacity: [0.35, 0.55, 0.35] }}
               transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut" }}
             />
             <motion.span
-              className="absolute inset-0 -m-3 rounded-full border border-primary/20"
+              className="absolute inset-0 -m-6 rounded-full border border-primary/20"
               animate={{ rotate: 360 }}
               transition={{ duration: 10, repeat: Infinity, ease: "linear" }}
             />
           </>
         )}
-        <div className="relative flex h-20 w-20 items-center justify-center">
+        <div className="relative flex h-40 w-40 items-center justify-center">
           <Image
             src={brand.markSrc}
             alt=""
-            width={80}
-            height={80}
-            className="h-20 w-20 object-contain"
+            width={160}
+            height={160}
+            className="h-40 w-40 object-contain"
             priority
           />
         </div>

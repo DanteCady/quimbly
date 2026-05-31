@@ -27,10 +27,5 @@ export default async function TemplateEditPage({
 
   if (!template) notFound();
 
-  return (
-    <TemplateEditor
-      template={template as BotTemplate}
-      licensingAllowed={plan.licensing}
-    />
-  );
+  return <TemplateEditor template={template as BotTemplate} />;
 }

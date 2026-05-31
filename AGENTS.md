@@ -1,10 +1,10 @@
 # Quimbly — Agent playbook
 
-Quimbly is an AI chatbot SaaS: train bots on website content, FAQs, and manual knowledge; embed via script tag; capture leads; license templates to clients. This file is the **single source of truth** for product scope, specialized agent roles, and orchestration. Pair it with `.cursor/rules/*.mdc` for scoped enforcement.
+Quimbly is an AI chatbot SaaS: train bots on website content, FAQs, and manual knowledge; embed via script tag; capture leads; reuse templates for clients. This file is the **single source of truth** for product scope, specialized agent roles, and orchestration. Pair it with `.cursor/rules/*.mdc` for scoped enforcement.
 
 ## Master principles
 
-- **Positioning**: *Launch an AI chatbot for your business in minutes.* Train on your knowledge, embed anywhere, capture leads, license to clients.
+- **Positioning**: *Launch an AI chatbot for your business in minutes.* Train on your knowledge, embed anywhere, capture leads, scale with templates and client workspaces.
 - **Never say MVP** in UI, marketing, README, or code comments.
 - **Stack**: Next.js App Router, TypeScript, Tailwind CSS v4, shadcn/ui, Supabase, OpenAI, Stripe, Docker.
 - **Architecture**: `src/app/` routes, `src/components/`, `src/services/`, `src/lib/`; **~300 lines max per file**—split components and steps.

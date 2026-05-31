@@ -46,7 +46,6 @@ import { toast } from "sonner";
 
 interface TemplateEditorProps {
   template: BotTemplate;
-  licensingAllowed: boolean;
 }
 
 type EditorTab = "overview" | "defaults" | "knowledge" | "features";
@@ -76,10 +75,7 @@ function templateToForm(template: BotTemplate): TemplateEditorPayload {
   };
 }
 
-export function TemplateEditor({
-  template,
-  licensingAllowed,
-}: TemplateEditorProps) {
+export function TemplateEditor({ template }: TemplateEditorProps) {
   const router = useRouter();
   const [tab, setTab] = useState<EditorTab>("overview");
   const [form, setForm] = useState(() => templateToForm(template));
@@ -219,12 +215,11 @@ export function TemplateEditor({
                 <div className="space-y-2">
                   <Label>Visibility</Label>
                   <Select
-                    value={form.visibility}
+                    value={form.visibility === "licensable" ? "shareable" : form.visibility}
                     onValueChange={(value) =>
                       patchForm({
                         visibility: value as TemplateEditorPayload["visibility"],
-                        licensing_enabled:
-                          value === "licensable" ? form.licensing_enabled : false,
+                        licensing_enabled: false,
                       })
                     }
                   >
@@ -234,48 +229,9 @@ export function TemplateEditor({
                     <SelectContent>
                       <SelectItem value="private">Private — only you</SelectItem>
                       <SelectItem value="shareable">Shareable — your team</SelectItem>
-                      <SelectItem value="licensable">Licensable — sell to clients</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
-                {licensingAllowed && form.visibility === "licensable" ? (
-                  <div className="space-y-2 rounded-lg border bg-muted/20 p-4">
-                    <div className="flex items-center justify-between gap-3">
-                      <div>
-                        <Label htmlFor="licensing-enabled">Enable licensing</Label>
-                        <p className="text-sm text-muted-foreground">
-                          Allow clients to deploy this template under a license.
-                        </p>
-                      </div>
-                      <Switch
-                        id="licensing-enabled"
-                        checked={form.licensing_enabled}
-                        onCheckedChange={(checked) =>
-                          patchForm({ licensing_enabled: checked })
-                        }
-                      />
-                    </div>
-                    {form.licensing_enabled ? (
-                      <div className="space-y-2">
-                        <Label htmlFor="license-price">Monthly license price (USD)</Label>
-                        <Input
-                          id="license-price"
-                          type="number"
-                          min={0}
-                          step={1}
-                          value={form.price_monthly ?? ""}
-                          onChange={(e) =>
-                            patchForm({
-                              price_monthly: e.target.value
-                                ? Number(e.target.value)
-                                : null,
-                            })
-                          }
-                        />
-                      </div>
-                    ) : null}
-                  </div>
-                ) : null}
               </CardContent>
             </Card>
           </TabsContent>
@@ -498,13 +454,6 @@ export function TemplateEditor({
                   </>
                 )}
               </Button>
-              {licensingAllowed && form.visibility === "licensable" ? (
-                <Button variant="outline" className="w-full" asChild>
-                  <Link href={`/dashboard/templates/${template.id}/licenses`}>
-                    Manage licenses
-                  </Link>
-                </Button>
-              ) : null}
             </CardContent>
           </Card>
         </div>

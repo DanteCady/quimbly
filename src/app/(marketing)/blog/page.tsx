@@ -6,7 +6,7 @@ import { createMetadata } from "@/lib/seo";
 
 export const metadata = createMetadata({
   title: "Blog",
-  description: "Insights on AI chatbots, lead capture, and licensing for agencies.",
+  description: "Insights on AI chatbots, lead capture, and templates for agencies.",
   path: "/blog",
 });
 

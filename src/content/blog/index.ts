@@ -22,9 +22,9 @@ export const BLOG_POSTS: BlogPost[] = [
     author: "Quimbly Team",
   },
   {
-    slug: "license-chatbots-to-clients",
-    title: "License Chatbots to Clients as a Creator",
-    excerpt: "Turn your niche expertise into recurring revenue with bot templates.",
+    slug: "scale-chatbots-with-templates",
+    title: "Scale Chatbots with Reusable Templates",
+    excerpt: "How agencies deploy niche FAQ bots faster with Quimbly templates and client workspaces.",
     date: "2026-04-20",
     author: "Quimbly Team",
   },

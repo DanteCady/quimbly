@@ -38,7 +38,7 @@ export default async function SolutionPage({ params }: Props) {
           <li>• Train on your FAQs, services, and policies</li>
           <li>• Capture leads when the bot can&apos;t answer</li>
           <li>• Embed on your website in minutes</li>
-          <li>• License templates to clients (Creator plan)</li>
+          <li>• Reusable templates for client accounts (Creator plan)</li>
         </ul>
       </div>
       <Button asChild size="lg">

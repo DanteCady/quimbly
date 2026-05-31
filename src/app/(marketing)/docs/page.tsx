@@ -7,7 +7,7 @@ import { createMetadata } from "@/lib/seo";
 
 export const metadata = createMetadata({
   title: "Documentation",
-  description: "Learn how to build, deploy, and license AI chatbots with Quimbly.",
+  description: "Learn how to build, deploy, and manage AI chatbots with Quimbly.",
   path: "/docs",
 });
 
@@ -16,7 +16,7 @@ export default function DocsIndexPage() {
     <div>
       <h1 className="text-3xl font-bold tracking-tight mb-2">Documentation</h1>
       <p className="text-muted-foreground mb-8 max-w-2xl">
-        Everything you need to launch AI chatbots, capture leads, and license templates to clients.
+        Everything you need to launch AI chatbots, capture leads, and deploy templates for clients.
       </p>
       {DOC_SECTIONS.map((section) => (
         <section key={section} className="mb-10">
