@@ -13,7 +13,7 @@ import { PricingComparisonTable } from "@/components/marketing/pricing-compariso
 export default async function BillingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ upgrade?: string; success?: string; canceled?: string }>;
+  searchParams: Promise<{ upgrade?: string; success?: string; canceled?: string; prorated?: string }>;
 }) {
   const profile = await getProfile();
   if (!profile) return null;
@@ -56,8 +56,17 @@ export default async function BillingPage({
           className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-foreground"
           role="status"
         >
-          Payment successful — your plan will update shortly. Refresh if you don&apos;t see
-          changes in a minute.
+          {params.prorated === "true" ? (
+            <>
+              Plan updated — your card was charged the prorated difference. Refresh if
+              usage limits don&apos;t update immediately.
+            </>
+          ) : (
+            <>
+              Payment successful — your plan will update shortly. Refresh if you don&apos;t see
+              changes in a minute.
+            </>
+          )}
         </div>
       )}
 

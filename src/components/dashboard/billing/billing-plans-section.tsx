@@ -36,8 +36,8 @@ export function BillingPlansSection({
             Change your plan
           </h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            Upgrade instantly via Stripe. Downgrades and cancellations are managed in the billing
-            portal.
+            Upgrade instantly with prorated billing. Downgrades and cancellations are managed
+            in the billing portal and take effect at renewal.
           </p>
         </div>
         <BillingIntervalToggle value={interval} onChange={setInterval} className="sm:justify-end" />

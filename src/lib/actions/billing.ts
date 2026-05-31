@@ -1,7 +1,14 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { getProfile, createClient } from "@/lib/supabase/server";
-import { isPaidPlan, planContextFromProfile, resolvePlan, type PaidPlanId } from "@/lib/plans";
+import {
+  isPaidPlan,
+  isPlanDowngrade,
+  planContextFromProfile,
+  resolvePlan,
+  type PaidPlanId,
+} from "@/lib/plans";
 import { isDemoEmail } from "@/lib/demo-account";
 import {
   addLiveChatbotLicense,
@@ -9,6 +16,11 @@ import {
   createCheckoutSession,
   setLiveChatbotLicenseQuantity,
 } from "@/services/stripe";
+import {
+  changeSubscriptionPlanWithProration,
+  getSubscriptionBillingInterval,
+  shouldProratePlanChange,
+} from "@/services/stripe-plan-change";
 import {
   createPaymentMethodSetupIntent,
   ensureStripeCustomer,
@@ -40,6 +52,49 @@ export async function startPlanCheckout(
 
   const supabase = await createClient();
   const appUrl = getAppUrl();
+
+  const { data: activeSub } = await supabase
+    .from("subscriptions")
+    .select("stripe_subscription_id, status")
+    .eq("user_id", profile.id)
+    .eq("status", "active")
+    .not("stripe_subscription_id", "is", null)
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (
+    activeSub?.stripe_subscription_id &&
+    isPaidPlan(profile.plan) &&
+    profile.stripe_customer_id
+  ) {
+    if (isPlanDowngrade(profile.plan, planId)) {
+      const url = await createBillingPortalSession(profile.stripe_customer_id);
+      if (!url) throw new Error("Could not open billing portal. Please try again.");
+      return { url };
+    }
+
+    const currentInterval = await getSubscriptionBillingInterval(
+      activeSub.stripe_subscription_id
+    );
+
+    if (
+      shouldProratePlanChange(profile.plan, planId, currentInterval, interval)
+    ) {
+      if (profile.plan === planId && currentInterval === interval) {
+        throw new Error("You are already on this plan and billing interval.");
+      }
+
+      await changeSubscriptionPlanWithProration(
+        profile.id,
+        activeSub.stripe_subscription_id,
+        planId,
+        interval
+      );
+      revalidatePath("/dashboard/billing");
+      return { url: `${appUrl}/dashboard/billing?success=true&prorated=true` };
+    }
+  }
 
   const session = await createCheckoutSession(
     profile.id,
