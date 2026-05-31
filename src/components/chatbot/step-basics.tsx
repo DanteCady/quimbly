@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Sparkles } from "lucide-react";
 import type { Chatbot, ChatbotGoal } from "@/types/database";
@@ -39,6 +39,7 @@ export function StepBasics({
   aiReview = false,
 }: StepBasicsProps) {
   const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
   const [pending, startTransition] = useTransition();
   const [recommendedGoal] = useState(chatbot.goal);
   const [form, setForm] = useState({
@@ -49,21 +50,45 @@ export function StepBasics({
     goal: chatbot.goal,
   });
 
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  function saveBasics(destination: "continue" | "later") {
+    if (formRef.current && !formRef.current.reportValidity()) {
+      return;
+    }
+
     startTransition(async () => {
       try {
         await updateChatbotBasics(chatbotId, form);
-        toast.success("Basics saved");
-        router.push(`/dashboard/chatbots/${chatbotId}/builder?step=2`);
+        toast.success(
+          destination === "continue"
+            ? "Basics saved"
+            : "Saved for later — finish setup anytime from Chatbots"
+        );
+        router.push(
+          destination === "continue"
+            ? `/dashboard/chatbots/${chatbotId}/builder?step=2`
+            : "/dashboard/chatbots"
+        );
       } catch {
         toast.error("Failed to save");
       }
     });
   }
 
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    saveBasics("continue");
+  }
+
+  function handleSaveForLater() {
+    saveBasics("later");
+  }
+
   return (
-    <form onSubmit={handleSubmit} className="mx-auto max-w-xl space-y-6">
+    <form
+      ref={formRef}
+      onSubmit={handleSubmit}
+      className="mx-auto max-w-xl space-y-6"
+    >
       {aiReview ? (
         <div className="flex gap-3 rounded-lg border border-primary/20 bg-primary/5 p-4 text-sm">
           <Sparkles className="mt-0.5 size-4 shrink-0 text-primary" />
@@ -174,9 +199,19 @@ export function StepBasics({
           </SelectContent>
         </Select>
       </div>
-      <Button type="submit" disabled={pending}>
-        {pending ? "Saving..." : "Continue to Knowledge"}
-      </Button>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <Button type="submit" disabled={pending}>
+          {pending ? "Saving..." : "Continue to Knowledge"}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={pending}
+          onClick={handleSaveForLater}
+        >
+          Save for later
+        </Button>
+      </div>
     </form>
   );
 }
