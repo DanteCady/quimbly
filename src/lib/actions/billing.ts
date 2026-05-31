@@ -9,6 +9,15 @@ import {
   createCheckoutSession,
   setLiveChatbotLicenseQuantity,
 } from "@/services/stripe";
+import {
+  createPaymentMethodSetupIntent,
+  ensureStripeCustomer,
+  getBillingPaymentMethods,
+  removePaymentMethod,
+  setBackupPaymentMethod,
+  setDefaultPaymentMethod,
+} from "@/services/stripe-payment-methods";
+import type { BillingPaymentMethodsSnapshot } from "@/lib/billing-payment-methods";
 import { getLiveChatbotCapacityForUser, getLiveChatbotCount } from "@/services/usage";
 import { getAppUrl } from "@/lib/utils";
 import {
@@ -138,4 +147,73 @@ export async function getAgencyLiveBotBillingSummary() {
       capacity.licensed * plan.liveChatbotLicensing.licensePriceMonthly,
     baseMonthly: plan.price,
   };
+}
+
+async function requireBillingProfile() {
+  const profile = await getProfile();
+  if (!profile) throw new Error("You must be signed in.");
+  if (isDemoEmail(profile.email)) {
+    throw new Error("Demo account — payment methods are not stored in Stripe.");
+  }
+  return profile;
+}
+
+async function requireStripeCustomerId() {
+  const profile = await requireBillingProfile();
+  const supabase = await createClient();
+
+  let customerId = profile.stripe_customer_id;
+  if (!customerId) {
+    customerId = await ensureStripeCustomer(
+      profile.id,
+      profile.email,
+      profile.stripe_customer_id
+    );
+    await supabase
+      .from("profiles")
+      .update({ stripe_customer_id: customerId })
+      .eq("id", profile.id);
+  }
+
+  return { profile, customerId };
+}
+
+export async function getBillingPaymentMethodsSnapshot(): Promise<BillingPaymentMethodsSnapshot | null> {
+  const profile = await getProfile();
+  if (!profile || isDemoEmail(profile.email) || !profile.stripe_customer_id) {
+    return null;
+  }
+
+  return getBillingPaymentMethods(profile.stripe_customer_id);
+}
+
+export async function beginAddPaymentMethod() {
+  const { customerId } = await requireStripeCustomerId();
+  return createPaymentMethodSetupIntent(customerId);
+}
+
+export async function finalizeAddedPaymentMethod() {
+  const { customerId } = await requireStripeCustomerId();
+  const snapshot = await getBillingPaymentMethods(customerId);
+
+  if (!snapshot.defaultPaymentMethodId && snapshot.methods.length > 0) {
+    await setDefaultPaymentMethod(customerId, snapshot.methods[0]!.id);
+  }
+
+  return getBillingPaymentMethods(customerId);
+}
+
+export async function setBillingDefaultPaymentMethod(paymentMethodId: string) {
+  const { customerId } = await requireStripeCustomerId();
+  await setDefaultPaymentMethod(customerId, paymentMethodId);
+}
+
+export async function setBillingBackupPaymentMethod(paymentMethodId: string) {
+  const { customerId } = await requireStripeCustomerId();
+  await setBackupPaymentMethod(customerId, paymentMethodId);
+}
+
+export async function removeBillingPaymentMethod(paymentMethodId: string) {
+  const { customerId } = await requireStripeCustomerId();
+  await removePaymentMethod(customerId, paymentMethodId);
 }

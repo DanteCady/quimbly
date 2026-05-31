@@ -9,6 +9,11 @@ import type { PlanId } from "@/types/database";
 import { getAppUrl } from "@/lib/utils";
 import type { BillingInterval } from "@/lib/billing-interval";
 import { DEFAULT_BILLING_INTERVAL } from "@/lib/billing-interval";
+import { getSubscriptionPeriodBounds } from "@/lib/stripe-subscription-period";
+import {
+  resolvePlanIdForSubscription,
+  resolveUserIdForSubscription,
+} from "@/lib/stripe-subscription-sync";
 
 let stripe: Stripe | null = null;
 
@@ -26,16 +31,21 @@ export function getPriceId(
   interval: BillingInterval = "monthly"
 ): string {
   const envKey = getStripePriceEnvKey(planId, interval);
-  const priceId = process.env[envKey];
+  const priceId = process.env[envKey]?.trim();
   if (!priceId) {
-    throw new Error(`Missing Stripe price for ${planId} (${interval})`);
+    throw new Error(`Missing Stripe price for ${planId} (${interval}). Set ${envKey}.`);
+  }
+  if (priceId.startsWith("prod_")) {
+    throw new Error(
+      `${envKey} is a Stripe product ID (${priceId}). Use a price ID starting with price_ — find it under the product's Pricing section in Stripe.`
+    );
   }
   return priceId;
 }
 
 export function getAgencyLiveBotPriceId(): string | null {
   const priceId = process.env[getAgencyLiveBotPriceEnvKey()]?.trim();
-  if (!priceId || priceId.endsWith("_id")) return null;
+  if (!priceId || priceId.endsWith("_id") || priceId.startsWith("prod_")) return null;
   return priceId;
 }
 
@@ -172,6 +182,9 @@ export async function createCheckoutSession(
     success_url: urls?.successUrl ?? `${getAppUrl()}/dashboard/billing?success=true`,
     cancel_url: urls?.cancelUrl ?? `${getAppUrl()}/pricing?canceled=true`,
     metadata: { userId, planId, billingInterval: interval },
+    subscription_data: {
+      metadata: { userId, planId, billingInterval: interval },
+    },
   });
 
   return { sessionId: session.id, url: session.url, customerId: customer };
@@ -186,40 +199,61 @@ export async function createBillingPortalSession(customerId: string) {
 }
 
 export async function syncSubscriptionFromStripe(
-  subscription: Stripe.Subscription
+  subscription: Stripe.Subscription,
+  hints?: { userId?: string | null; planId?: string | null }
 ): Promise<void> {
   const { createServiceClient } = await import("@/lib/supabase/admin");
   const supabase = createServiceClient();
-  const userId = subscription.metadata.userId;
-  const planId = (subscription.metadata.planId ?? "starter") as PlanId;
 
+  const userId = await resolveUserIdForSubscription(subscription, {
+    userId: hints?.userId,
+  });
   if (!userId) return;
 
-  const sub = subscription as Stripe.Subscription & {
-    current_period_start: number;
-    current_period_end: number;
-  };
+  const planId = resolvePlanIdForSubscription(subscription, hints?.planId);
 
+  const { currentPeriodStart, currentPeriodEnd } =
+    getSubscriptionPeriodBounds(subscription);
   const item = liveBotItemFromSubscription(subscription);
 
-  await supabase.from("subscriptions").upsert(
-    {
-      user_id: userId,
-      stripe_subscription_id: subscription.id,
-      stripe_customer_id: subscription.customer as string,
-      status: subscription.status,
-      plan: planId,
-      current_period_start: new Date(sub.current_period_start * 1000).toISOString(),
-      current_period_end: new Date(sub.current_period_end * 1000).toISOString(),
-      cancel_at_period_end: subscription.cancel_at_period_end,
-      live_chatbot_licenses: item?.quantity ?? 0,
-      stripe_live_bot_item_id: item?.id ?? null,
-    },
-    { onConflict: "stripe_subscription_id" }
-  );
+  const subscriptionRow = {
+    user_id: userId,
+    stripe_subscription_id: subscription.id,
+    stripe_customer_id:
+      typeof subscription.customer === "string"
+        ? subscription.customer
+        : subscription.customer.id,
+    status: subscription.status,
+    plan: planId,
+    current_period_start: currentPeriodStart,
+    current_period_end: currentPeriodEnd,
+    cancel_at_period_end: subscription.cancel_at_period_end,
+    live_chatbot_licenses: item?.quantity ?? 0,
+    stripe_live_bot_item_id: item?.id ?? null,
+    updated_at: new Date().toISOString(),
+  };
+
+  const { data: existing } = await supabase
+    .from("subscriptions")
+    .select("id, stripe_subscription_id")
+    .eq("user_id", userId)
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (existing && !existing.stripe_subscription_id) {
+    await supabase.from("subscriptions").update(subscriptionRow).eq("id", existing.id);
+  } else {
+    await supabase.from("subscriptions").upsert(subscriptionRow, {
+      onConflict: "stripe_subscription_id",
+    });
+  }
 
   await supabase
     .from("profiles")
-    .update({ plan: planId, stripe_customer_id: subscription.customer as string })
+    .update({
+      plan: planId,
+      stripe_customer_id: subscriptionRow.stripe_customer_id,
+    })
     .eq("id", userId);
 }

@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:webpack": "next dev --webpack",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -11,6 +12,7 @@
     "seed:demo": "node --env-file=.env.local scripts/seed-demo-user.mjs",
     "seed:demo:completed": "node --env-file=.env.local scripts/seed-demo-user.mjs -- --completed",
     "seed:agency": "node --env-file=.env.local scripts/seed-agency-user.mjs",
+    "seed:free": "node --env-file=.env.local scripts/seed-free-user.mjs",
     "db:migrate": "node --env-file=.env.local scripts/apply-migration.mjs",
     "db:migrate:auth": "node --env-file=.env.local node_modules/@better-auth/cli/dist/index.mjs migrate --config ./src/lib/auth/auth.ts -y"
   },
@@ -34,6 +36,8 @@
     "@radix-ui/react-switch": "^1.2.6",
     "@radix-ui/react-tabs": "^1.1.13",
     "@radix-ui/react-tooltip": "^1.2.8",
+    "@stripe/react-stripe-js": "^6.5.0",
+    "@stripe/stripe-js": "^9.7.0",
     "@supabase/ssr": "^0.10.3",
     "@supabase/supabase-js": "^2.106.2",
     "@wrksz/themes": "^0.9.3",

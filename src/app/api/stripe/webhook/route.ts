@@ -2,8 +2,40 @@ import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { logger } from "@/lib/logger";
+import {
+  resolveUserIdForSubscription,
+  retrieveSubscriptionForSync,
+} from "@/lib/stripe-subscription-sync";
 import { getStripe, syncSubscriptionFromStripe } from "@/services/stripe";
 import type { PlanId } from "@/types/database";
+
+async function syncFromCheckoutSession(session: Stripe.Checkout.Session) {
+  if (session.mode !== "subscription" || !session.subscription) return;
+
+  const subscription = await retrieveSubscriptionForSync(
+    session.subscription as string
+  );
+
+  await syncSubscriptionFromStripe(subscription, {
+    userId: session.metadata?.userId,
+    planId: session.metadata?.planId,
+  });
+}
+
+async function syncFromSubscriptionId(subscriptionId: string) {
+  const subscription = await retrieveSubscriptionForSync(subscriptionId);
+  await syncSubscriptionFromStripe(subscription);
+}
+
+async function syncFromInvoice(invoice: Stripe.Invoice) {
+  const subscriptionRef = invoice.parent?.subscription_details?.subscription;
+  const subscriptionId =
+    typeof subscriptionRef === "string" ? subscriptionRef : subscriptionRef?.id;
+
+  if (!subscriptionId) return;
+
+  await syncFromSubscriptionId(subscriptionId);
+}
 
 export async function POST(request: Request) {
   const body = await request.text();
@@ -30,43 +62,37 @@ export async function POST(request: Request) {
 
   try {
     switch (event.type) {
-      case "checkout.session.completed": {
-        const session = event.data.object as Stripe.Checkout.Session;
-        if (session.mode === "subscription" && session.subscription) {
-          const subscription = await getStripe().subscriptions.retrieve(
-            session.subscription as string
-          );
-          await syncSubscriptionFromStripe({
-            ...subscription,
-            metadata: {
-              userId: session.metadata?.userId ?? subscription.metadata.userId,
-              planId: session.metadata?.planId ?? subscription.metadata.planId,
-            },
-          });
-        }
+      case "checkout.session.completed":
+        await syncFromCheckoutSession(event.data.object as Stripe.Checkout.Session);
         break;
-      }
+
+      case "customer.subscription.created":
       case "customer.subscription.updated":
+        await syncSubscriptionFromStripe(event.data.object as Stripe.Subscription);
+        break;
+
       case "customer.subscription.deleted": {
         const subscription = event.data.object as Stripe.Subscription;
-        await syncSubscriptionFromStripe(subscription);
+        const userId = await resolveUserIdForSubscription(subscription);
 
-        if (event.type === "customer.subscription.deleted") {
+        if (userId) {
           const supabase = createServiceClient();
-          const userId = subscription.metadata.userId;
-          if (userId) {
-            await supabase
-              .from("profiles")
-              .update({ plan: "free" as PlanId })
-              .eq("id", userId);
-            await supabase
-              .from("subscriptions")
-              .update({ status: "canceled" })
-              .eq("stripe_subscription_id", subscription.id);
-          }
+          await supabase
+            .from("profiles")
+            .update({ plan: "free" as PlanId })
+            .eq("id", userId);
+          await supabase
+            .from("subscriptions")
+            .update({ status: "canceled" })
+            .eq("stripe_subscription_id", subscription.id);
         }
         break;
       }
+
+      case "invoice.payment_succeeded":
+        await syncFromInvoice(event.data.object as Stripe.Invoice);
+        break;
+
       default:
         logger.info("Unhandled Stripe event", { type: event.type });
     }

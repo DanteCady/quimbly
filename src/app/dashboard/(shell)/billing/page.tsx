@@ -2,10 +2,11 @@ import Link from "next/link";
 import { Lock } from "lucide-react";
 import { createClient, getProfile } from "@/lib/supabase/server";
 import { getMonthlyMessageUsage, getLiveChatbotCount } from "@/services/usage";
-import { getAgencyLiveBotBillingSummary } from "@/lib/actions/billing";
+import { getAgencyLiveBotBillingSummary, getBillingPaymentMethodsSnapshot } from "@/lib/actions/billing";
 import { isDemoEmail } from "@/lib/demo-account";
 import { planContextFromProfile, resolvePlan } from "@/lib/plans";
 import { BillingOverview } from "@/components/dashboard/billing/billing-overview";
+import { BillingPaymentMethodsPanel } from "@/components/dashboard/billing/billing-payment-methods-panel";
 import { BillingPlansSection } from "@/components/dashboard/billing/billing-plans-section";
 import { PricingComparisonTable } from "@/components/marketing/pricing-comparison-table";
 
@@ -22,11 +23,12 @@ export default async function BillingPage({
   const currentPlan = resolvePlan(planContextFromProfile(profile));
   const isDemo = isDemoEmail(profile.email);
 
-  const [messagesUsed, liveChatbotsUsed, agencyLiveBotSummary, subscriptionRes] =
+  const [messagesUsed, liveChatbotsUsed, agencyLiveBotSummary, paymentMethods, subscriptionRes] =
     await Promise.all([
       getMonthlyMessageUsage(profile.id),
       getLiveChatbotCount(profile.id),
       getAgencyLiveBotBillingSummary(),
+      getBillingPaymentMethodsSnapshot(),
       supabase
         .from("subscriptions")
         .select("status, current_period_end, cancel_at_period_end")
@@ -82,6 +84,12 @@ export default async function BillingPage({
         subscriptionStatus={subscription?.status ?? null}
         renewsAt={subscription?.current_period_end ?? null}
         cancelAtPeriodEnd={subscription?.cancel_at_period_end ?? false}
+      />
+
+      <BillingPaymentMethodsPanel
+        snapshot={paymentMethods}
+        isDemo={isDemo}
+        canManage={!isDemo}
       />
 
       <BillingPlansSection
