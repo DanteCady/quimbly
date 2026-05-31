@@ -105,7 +105,13 @@ export default async function ChatbotBuilderPage({
         />
       )}
       {step === 4 && <StepBehavior chatbot={bot} chatbotId={id} />}
-      {step === 5 && <StepPublish chatbot={bot} chatbotId={id} />}
+      {step === 5 && (
+        <StepPublish
+          chatbot={bot}
+          chatbotId={id}
+          agencyLicensePrice={plan.liveChatbotLicensing?.licensePriceMonthly}
+        />
+      )}
     </div>
   );
 }

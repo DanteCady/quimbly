@@ -1,6 +1,15 @@
+"use client";
+
+import { useState } from "react";
 import { Check } from "lucide-react";
+import { BillingIntervalToggle } from "@/components/marketing/billing-interval-toggle";
+import { PlanPriceDisplay } from "@/components/marketing/plan-price-display";
 import { BillingPlanActions } from "@/components/dashboard/billing/billing-plan-actions";
 import { PLAN_HIGHLIGHTS } from "@/lib/plan-comparison";
+import {
+  DEFAULT_BILLING_INTERVAL,
+  type BillingInterval,
+} from "@/lib/billing-interval";
 import { PLANS, PLAN_ORDER } from "@/lib/plans";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -17,16 +26,21 @@ export function BillingPlansSection({
   isDemo,
   hasStripeCustomer,
 }: BillingPlansSectionProps) {
+  const [interval, setInterval] = useState<BillingInterval>(DEFAULT_BILLING_INTERVAL);
+
   return (
     <section id="plans" className="scroll-mt-6 space-y-6">
-      <div>
-        <h3 className="font-display text-xl font-semibold tracking-tight md:text-2xl">
-          Change your plan
-        </h3>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Upgrade instantly via Stripe. Downgrades and cancellations are managed in the billing
-          portal.
-        </p>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h3 className="font-display text-xl font-semibold tracking-tight md:text-2xl">
+            Change your plan
+          </h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Upgrade instantly via Stripe. Downgrades and cancellations are managed in the billing
+            portal.
+          </p>
+        </div>
+        <BillingIntervalToggle value={interval} onChange={setInterval} className="sm:justify-end" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3 xl:grid-cols-5">
@@ -62,16 +76,9 @@ export function BillingPlansSection({
 
               <p className="mt-2 text-sm text-muted-foreground">{plan.summary}</p>
 
-              <p className="mt-4 font-display text-3xl font-semibold tracking-tight">
-                {plan.price === 0 ? (
-                  "Free"
-                ) : (
-                  <>
-                    ${plan.price}
-                    <span className="text-sm font-normal text-muted-foreground">/mo</span>
-                  </>
-                )}
-              </p>
+              <div className="mt-4">
+                <PlanPriceDisplay plan={plan} interval={interval} size="sm" />
+              </div>
 
               <ul className="mt-4 flex-1 space-y-2">
                 {PLAN_HIGHLIGHTS[planId].map((feature) => (
@@ -89,6 +96,7 @@ export function BillingPlansSection({
                   isDemo={isDemo}
                   hasStripeCustomer={hasStripeCustomer}
                   featured={featured}
+                  billingInterval={interval}
                 />
               </div>
             </div>

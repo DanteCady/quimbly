@@ -1,4 +1,6 @@
 import type { ChatbotGoal, PlanId } from "@/types/database";
+import type { BillingInterval } from "@/lib/billing-interval";
+import { parseBillingInterval } from "@/lib/billing-interval";
 
 export type OnboardingStepId =
   | "company"
@@ -22,6 +24,7 @@ export interface OnboardingState {
   goal?: ChatbotGoal;
   website_url?: string;
   selected_plan?: PlanId;
+  billing_interval?: BillingInterval;
 }
 
 export interface OnboardingGoalOption {
@@ -122,6 +125,10 @@ export function parseOnboardingState(raw: unknown): OnboardingState {
     selected_plan:
       typeof value.selected_plan === "string"
         ? (value.selected_plan as PlanId)
+        : undefined,
+    billing_interval:
+      typeof value.billing_interval === "string"
+        ? parseBillingInterval(value.billing_interval)
         : undefined,
   };
 }

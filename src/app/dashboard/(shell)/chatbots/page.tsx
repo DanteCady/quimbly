@@ -63,6 +63,9 @@ export default async function ChatbotsPage({
               key={bot.id}
               chatbot={bot}
               templatesAllowed={plan.templates}
+              agencyLicensePrice={
+                plan.liveChatbotLicensing?.licensePriceMonthly
+              }
             />
           ))}
         </div>

@@ -92,6 +92,7 @@ export function OnboardingWizard({
       {step === "plan" && (
         <StepPlan
           selectedPlan={state.selected_plan}
+          billingInterval={state.billing_interval}
           checkoutCanceled={checkoutCanceled}
           checkoutPending={checkoutSuccess && step === "plan"}
         />

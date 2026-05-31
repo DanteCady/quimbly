@@ -1,8 +1,15 @@
 "use client";
 
+import { useState } from "react";
 import { Check, Minus } from "lucide-react";
-import { PLANS, PLAN_ORDER } from "@/lib/plans";
+import { BillingIntervalToggle } from "@/components/marketing/billing-interval-toggle";
+import { formatPlanPriceLabel } from "@/lib/plan-pricing";
+import {
+  DEFAULT_BILLING_INTERVAL,
+  type BillingInterval,
+} from "@/lib/billing-interval";
 import { PLAN_COMPARISON, type ComparisonCell } from "@/lib/plan-comparison";
+import { PLANS, PLAN_ORDER } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 import { Reveal } from "@/components/marketing/ui/motion-reveal";
 
@@ -44,10 +51,27 @@ function ComparisonCellContent({
 export function PricingComparisonTable({
   embedded = false,
   currentPlanId,
+  interval: controlledInterval,
+  onIntervalChange,
+  showIntervalToggle = false,
 }: {
   embedded?: boolean;
   currentPlanId?: PlanId;
+  interval?: BillingInterval;
+  onIntervalChange?: (interval: BillingInterval) => void;
+  showIntervalToggle?: boolean;
 } = {}) {
+  const [internalInterval, setInternalInterval] =
+    useState<BillingInterval>(DEFAULT_BILLING_INTERVAL);
+  const interval = controlledInterval ?? internalInterval;
+
+  function setInterval(next: BillingInterval) {
+    onIntervalChange?.(next);
+    if (controlledInterval === undefined) {
+      setInternalInterval(next);
+    }
+  }
+
   const categories = [...new Set(PLAN_COMPARISON.map((row) => row.category))];
 
   const Wrapper = embedded ? "div" : "section";
@@ -83,6 +107,12 @@ export function PricingComparisonTable({
               Full breakdown of limits and capabilities across every plan.
             </p>
           </div>
+        )}
+
+        {showIntervalToggle && (
+          <Reveal delay={0.04} className={embedded ? "mt-4" : "mt-6"}>
+            <BillingIntervalToggle value={interval} onChange={setInterval} />
+          </Reveal>
         )}
 
         <Reveal delay={embedded ? 0 : 0.08} className={embedded ? "mt-6" : "mt-10"}>
@@ -121,7 +151,7 @@ export function PricingComparisonTable({
                           {plan.name}
                         </span>
                         <span className="mt-1 block text-xs text-q-muted">
-                          {plan.price === 0 ? "Free" : `$${plan.price}/mo`}
+                          {formatPlanPriceLabel(plan, interval)}
                         </span>
                       </th>
                     );

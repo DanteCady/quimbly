@@ -4,6 +4,10 @@ import { useTransition, useState } from "react";
 import { CreditCard, Loader2 } from "lucide-react";
 import { openBillingPortal, startPlanCheckout } from "@/lib/actions/billing";
 import {
+  DEFAULT_BILLING_INTERVAL,
+  type BillingInterval,
+} from "@/lib/billing-interval";
+import {
   isPaidPlan,
   isPlanDowngrade,
   isPlanUpgrade,
@@ -18,6 +22,7 @@ interface BillingPlanActionsProps {
   isDemo: boolean;
   hasStripeCustomer: boolean;
   featured?: boolean;
+  billingInterval?: BillingInterval;
 }
 
 export function BillingPlanActions({
@@ -26,6 +31,7 @@ export function BillingPlanActions({
   isDemo,
   hasStripeCustomer,
   featured,
+  billingInterval = DEFAULT_BILLING_INTERVAL,
 }: BillingPlanActionsProps) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -73,7 +79,7 @@ export function BillingPlanActions({
   } else if (isPaidPlan(planId)) {
     if (upgrade || !isPaidPlan(currentPlanId)) {
       label = `Upgrade to ${planId.charAt(0).toUpperCase() + planId.slice(1)}`;
-      action = () => startPlanCheckout(planId);
+      action = () => startPlanCheckout(planId, billingInterval);
       variant = featured ? "default" : "outline";
     } else if (downgrade) {
       label = "Change in Stripe";

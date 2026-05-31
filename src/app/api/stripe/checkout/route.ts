@@ -2,6 +2,7 @@ import { jsonError, jsonOk, parseJsonBody, requireAuth } from "@/lib/api-utils";
 import { checkoutSchema } from "@/lib/validations";
 import { logger } from "@/lib/logger";
 import { createCheckoutSession } from "@/services/stripe";
+import { parseBillingInterval } from "@/lib/billing-interval";
 import type { PlanId } from "@/types/database";
 
 export async function POST(request: Request) {
@@ -22,7 +23,9 @@ export async function POST(request: Request) {
       auth.user!.id,
       auth.user!.email ?? "",
       data.plan as PlanId,
-      profile?.stripe_customer_id
+      profile?.stripe_customer_id,
+      undefined,
+      parseBillingInterval(data.interval)
     );
 
     if (session.customerId && !profile?.stripe_customer_id) {

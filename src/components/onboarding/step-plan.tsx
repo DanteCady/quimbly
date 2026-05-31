@@ -7,7 +7,13 @@ import {
   completeFreeOnboarding,
   startOnboardingCheckout,
 } from "@/lib/actions/onboarding";
+import { BillingIntervalToggle } from "@/components/marketing/billing-interval-toggle";
+import { PlanPriceDisplay } from "@/components/marketing/plan-price-display";
 import { PLAN_HIGHLIGHTS } from "@/lib/plan-comparison";
+import {
+  DEFAULT_BILLING_INTERVAL,
+  type BillingInterval,
+} from "@/lib/billing-interval";
 import { PAID_PLAN_ORDER, PLANS } from "@/lib/plans";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -16,16 +22,21 @@ import type { PaidPlanId } from "@/lib/plans";
 
 interface StepPlanProps {
   selectedPlan?: PlanId;
+  billingInterval?: BillingInterval;
   checkoutCanceled?: boolean;
   checkoutPending?: boolean;
 }
 
 export function StepPlan({
   selectedPlan,
+  billingInterval: initialInterval,
   checkoutCanceled,
   checkoutPending,
 }: StepPlanProps) {
   const [pending, startTransition] = useTransition();
+  const [interval, setInterval] = useState<BillingInterval>(
+    initialInterval ?? DEFAULT_BILLING_INTERVAL
+  );
   const [error, setError] = useState<string | null>(
     checkoutCanceled ? "Checkout was canceled. Pick a plan when you're ready." : null
   );
@@ -36,7 +47,7 @@ export function StepPlan({
     setHighlight(planId);
     startTransition(async () => {
       try {
-        const result = await startOnboardingCheckout(planId);
+        const result = await startOnboardingCheckout(planId, interval);
         if (result.url) window.location.href = result.url;
       } catch (err) {
         setError(err instanceof Error ? err.message : "Could not start checkout.");
@@ -65,6 +76,9 @@ export function StepPlan({
           Payment received — activating your plan. This usually takes a few seconds.
         </div>
       )}
+
+      <BillingIntervalToggle value={interval} onChange={setInterval} />
+
       <div className="grid gap-3 md:grid-cols-2">
         {PAID_PLAN_ORDER.map((planId) => {
           const plan = PLANS[planId];
@@ -92,10 +106,9 @@ export function StepPlan({
               </p>
               <h3 className="mt-1 font-display text-lg font-semibold">{plan.name}</h3>
               <p className="mt-1 text-sm text-muted-foreground">{plan.summary}</p>
-              <p className="mt-3 font-display text-3xl font-semibold">
-                ${plan.price}
-                <span className="text-base font-normal text-muted-foreground">/mo</span>
-              </p>
+              <div className="mt-3">
+                <PlanPriceDisplay plan={plan} interval={interval} size="sm" />
+              </div>
               <ul className="mt-3 flex-1 space-y-2">
                 {PLAN_HIGHLIGHTS[planId].slice(0, 4).map((feature) => (
                   <li key={feature} className="flex gap-2 text-sm">

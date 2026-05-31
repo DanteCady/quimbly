@@ -199,6 +199,7 @@ export const loginSchema = z.object({
 
 export const checkoutSchema = z.object({
   plan: z.enum(["starter", "pro", "creator", "agency"]),
+  interval: z.enum(["monthly", "yearly"]).optional(),
 });
 
 export const chatbotUpdateSchema = chatbotBasicsSchema

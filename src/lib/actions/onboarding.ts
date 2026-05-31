@@ -12,6 +12,10 @@ import { isPaidPlan, type PaidPlanId } from "@/lib/plans";
 import { createClient, getProfile } from "@/lib/supabase/server";
 import { createCheckoutSession } from "@/services/stripe";
 import { getAppUrl } from "@/lib/utils";
+import {
+  DEFAULT_BILLING_INTERVAL,
+  type BillingInterval,
+} from "@/lib/billing-interval";
 import type { ChatbotGoal } from "@/types/database";
 
 async function requireOnboardingProfile() {
@@ -97,12 +101,16 @@ export async function saveSelectedPlan(planId: PaidPlanId | "free") {
   });
 }
 
-export async function startOnboardingCheckout(planId: PaidPlanId) {
+export async function startOnboardingCheckout(
+  planId: PaidPlanId,
+  interval: BillingInterval = DEFAULT_BILLING_INTERVAL
+) {
   const profile = await requireOnboardingProfile();
   const supabase = await createClient();
 
   await updateOnboardingState(profile.id, {
     selected_plan: planId,
+    billing_interval: interval,
     step: "plan",
   });
 
@@ -121,7 +129,8 @@ export async function startOnboardingCheckout(planId: PaidPlanId) {
     {
       successUrl: `${appUrl}/onboarding?checkout=success`,
       cancelUrl: `${appUrl}/onboarding?checkout=canceled`,
-    }
+    },
+    interval
   );
 
   if (session.customerId && !row?.stripe_customer_id) {

@@ -14,9 +14,14 @@ export default function SignupContent({ googleEnabled }: SignupContentProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const plan = searchParams.get("plan");
+  const interval = searchParams.get("interval");
+  const onboardingParams = new URLSearchParams();
+  if (plan) onboardingParams.set("plan", plan);
+  if (interval === "yearly") onboardingParams.set("interval", "yearly");
+  const onboardingQuery = onboardingParams.toString();
   const redirectTo =
     searchParams.get("redirect") ??
-    (plan ? `/onboarding?plan=${encodeURIComponent(plan)}` : "/onboarding");
+    (onboardingQuery ? `/onboarding?${onboardingQuery}` : "/onboarding");
   const loginHref = redirectTo
     ? `/login?redirect=${encodeURIComponent(redirectTo)}`
     : "/login";

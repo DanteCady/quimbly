@@ -6,6 +6,10 @@ import { useRouter } from "next/navigation";
 import { Code, EyeOff, Rocket } from "lucide-react";
 import type { Chatbot } from "@/types/database";
 import { publishChatbot, unpublishChatbot } from "@/lib/actions/chatbot";
+import {
+  LiveBotLicenseDialog,
+  isLiveBotLicenseError,
+} from "@/components/dashboard/live-bot-license-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -30,12 +34,18 @@ import { toast } from "sonner";
 interface StepPublishProps {
   chatbot: Chatbot;
   chatbotId: string;
+  agencyLicensePrice?: number;
 }
 
-export function StepPublish({ chatbot, chatbotId }: StepPublishProps) {
+export function StepPublish({
+  chatbot,
+  chatbotId,
+  agencyLicensePrice = 39,
+}: StepPublishProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [unpublishOpen, setUnpublishOpen] = useState(false);
+  const [licenseOpen, setLicenseOpen] = useState(false);
   const isLive = chatbot.status === "live";
 
   function handlePublish() {
@@ -44,8 +54,14 @@ export function StepPublish({ chatbot, chatbotId }: StepPublishProps) {
         await publishChatbot(chatbotId);
         toast.success("Chatbot is now live!");
         router.refresh();
-      } catch {
-        toast.error("Failed to publish");
+      } catch (error) {
+        if (isLiveBotLicenseError(error)) {
+          setLicenseOpen(true);
+          return;
+        }
+        toast.error(
+          error instanceof Error ? error.message : "Failed to publish"
+        );
       }
     });
   }
@@ -142,6 +158,15 @@ export function StepPublish({ chatbot, chatbotId }: StepPublishProps) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <LiveBotLicenseDialog
+        open={licenseOpen}
+        onOpenChange={setLicenseOpen}
+        chatbotId={chatbotId}
+        chatbotName={chatbot.name}
+        licensePrice={agencyLicensePrice}
+        onPublished={() => router.refresh()}
+      />
     </>
   );
 }

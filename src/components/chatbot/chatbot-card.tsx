@@ -8,6 +8,10 @@ import { Bot, Code, EyeOff, LayoutTemplate, MoreHorizontal, Pencil, Rocket, Tras
 import { toast } from "sonner";
 import { publishChatbot, unpublishChatbot } from "@/lib/actions/chatbot";
 import { createTemplateFromChatbot } from "@/lib/actions/template";
+import {
+  LiveBotLicenseDialog,
+  isLiveBotLicenseError,
+} from "@/components/dashboard/live-bot-license-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -38,12 +42,18 @@ import { formatDate } from "@/lib/utils";
 interface ChatbotCardProps {
   chatbot: Chatbot;
   templatesAllowed: boolean;
+  agencyLicensePrice?: number;
 }
 
-export function ChatbotCard({ chatbot, templatesAllowed }: ChatbotCardProps) {
+export function ChatbotCard({
+  chatbot,
+  templatesAllowed,
+  agencyLicensePrice = 39,
+}: ChatbotCardProps) {
   const router = useRouter();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [unpublishOpen, setUnpublishOpen] = useState(false);
+  const [licenseOpen, setLicenseOpen] = useState(false);
   const [pending, startTransition] = useTransition();
 
   function handleUseAsTemplate() {
@@ -106,6 +116,10 @@ export function ChatbotCard({ chatbot, templatesAllowed }: ChatbotCardProps) {
         toast.success(`${chatbot.name} is now live`);
         router.refresh();
       } catch (error) {
+        if (isLiveBotLicenseError(error)) {
+          setLicenseOpen(true);
+          return;
+        }
         toast.error(
           error instanceof Error ? error.message : "Failed to publish chatbot"
         );
@@ -265,6 +279,15 @@ export function ChatbotCard({ chatbot, templatesAllowed }: ChatbotCardProps) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <LiveBotLicenseDialog
+        open={licenseOpen}
+        onOpenChange={setLicenseOpen}
+        chatbotId={chatbot.id}
+        chatbotName={chatbot.name}
+        licensePrice={agencyLicensePrice}
+        onPublished={() => router.refresh()}
+      />
     </>
   );
 }

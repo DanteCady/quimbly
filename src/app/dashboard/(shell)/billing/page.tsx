@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Lock } from "lucide-react";
 import { createClient, getProfile } from "@/lib/supabase/server";
-import { getMonthlyMessageUsage } from "@/services/usage";
+import { getMonthlyMessageUsage, getLiveChatbotCount } from "@/services/usage";
+import { getAgencyLiveBotBillingSummary } from "@/lib/actions/billing";
 import { isDemoEmail } from "@/lib/demo-account";
 import { planContextFromProfile, resolvePlan } from "@/lib/plans";
 import { BillingOverview } from "@/components/dashboard/billing/billing-overview";
@@ -21,22 +22,20 @@ export default async function BillingPage({
   const currentPlan = resolvePlan(planContextFromProfile(profile));
   const isDemo = isDemoEmail(profile.email);
 
-  const [messagesUsed, chatbotsRes, subscriptionRes] = await Promise.all([
-    getMonthlyMessageUsage(profile.id),
-    supabase
-      .from("chatbots")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", profile.id),
-    supabase
-      .from("subscriptions")
-      .select("status, current_period_end, cancel_at_period_end")
-      .eq("user_id", profile.id)
-      .order("updated_at", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
-  ]);
+  const [messagesUsed, liveChatbotsUsed, agencyLiveBotSummary, subscriptionRes] =
+    await Promise.all([
+      getMonthlyMessageUsage(profile.id),
+      getLiveChatbotCount(profile.id),
+      getAgencyLiveBotBillingSummary(),
+      supabase
+        .from("subscriptions")
+        .select("status, current_period_end, cancel_at_period_end")
+        .eq("user_id", profile.id)
+        .order("updated_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ]);
 
-  const chatbotsUsed = chatbotsRes.count ?? 0;
   const subscription = subscriptionRes.data;
 
   return (
@@ -78,7 +77,8 @@ export default async function BillingPage({
         isDemo={isDemo}
         hasStripeCustomer={Boolean(profile.stripe_customer_id)}
         messagesUsed={messagesUsed}
-        chatbotsUsed={chatbotsUsed}
+        chatbotsUsed={liveChatbotsUsed}
+        agencyLiveBotSummary={agencyLiveBotSummary}
         subscriptionStatus={subscription?.status ?? null}
         renewsAt={subscription?.current_period_end ?? null}
         cancelAtPeriodEnd={subscription?.cancel_at_period_end ?? false}

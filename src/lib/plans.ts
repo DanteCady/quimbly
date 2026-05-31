@@ -1,5 +1,6 @@
 import type { PlanId } from "@/types/database";
 import { isDemoEmail } from "@/lib/demo-account";
+import type { BillingInterval } from "@/lib/billing-interval";
 
 export interface PlanContext {
   plan: PlanId;
@@ -36,6 +37,11 @@ export const SUPPORT_SLA: Record<
   },
 };
 
+export interface LiveChatbotLicensingConfig {
+  includedLiveChatbots: number;
+  licensePriceMonthly: number;
+}
+
 export interface PlanConfig {
   id: PlanId;
   name: string;
@@ -43,6 +49,8 @@ export interface PlanConfig {
   summary: string;
   price: number;
   priceLabel: string;
+  /** Annual total when paying yearly (2 months free vs monthly × 12). */
+  yearlyPrice?: number;
   chatbots: number;
   messagesPerMonth: number;
   leadCapture: boolean;
@@ -59,6 +67,7 @@ export interface PlanConfig {
   widgetCustomization: boolean;
   websiteKnowledge: boolean;
   liveWebsiteSync: boolean;
+  liveChatbotLicensing?: LiveChatbotLicensingConfig;
   features: string[];
 }
 
@@ -102,6 +111,7 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     summary: "Everything you need to launch a chatbot on your site.",
     price: 19,
     priceLabel: "$19/mo",
+    yearlyPrice: 190,
     chatbots: 1,
     messagesPerMonth: 1000,
     leadCapture: false,
@@ -134,6 +144,7 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     summary: "Capture leads and see what visitors are asking.",
     price: 49,
     priceLabel: "$49/mo",
+    yearlyPrice: 490,
     chatbots: 1,
     messagesPerMonth: 5000,
     leadCapture: true,
@@ -170,6 +181,7 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     summary: "Build reusable templates and deploy niche bots faster.",
     price: 99,
     priceLabel: "$99/mo",
+    yearlyPrice: 990,
     chatbots: 5,
     messagesPerMonth: 25000,
     leadCapture: true,
@@ -202,7 +214,8 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     summary: "Manage many clients from one workspace.",
     price: 199,
     priceLabel: "$199/mo+",
-    chatbots: 50,
+    yearlyPrice: 1990,
+    chatbots: 5,
     messagesPerMonth: 100000,
     leadCapture: true,
     advancedLeadTools: true,
@@ -218,8 +231,13 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     widgetCustomization: true,
     websiteKnowledge: true,
     liveWebsiteSync: true,
+    liveChatbotLicensing: {
+      includedLiveChatbots: 5,
+      licensePriceMonthly: 39,
+    },
     features: [
-      "50 chatbots across clients",
+      "5 live chatbots included",
+      "Additional live bots $39/mo each",
       "100,000 messages/mo",
       "Visual template builder",
       "Multi-client workspaces",
@@ -304,10 +322,12 @@ export function canAccessFeature(
     | "summary"
     | "price"
     | "priceLabel"
+    | "yearlyPrice"
     | "chatbots"
     | "messagesPerMonth"
     | "features"
     | "supportTier"
+    | "liveChatbotLicensing"
   >
 ): boolean {
   return resolvePlan(context)[feature];
@@ -329,12 +349,19 @@ export function isPlanDowngrade(from: PlanId, to: PlanId): boolean {
   return getPlanTier(to) < getPlanTier(from);
 }
 
-export function getStripePriceEnvKey(planId: PaidPlanId): string {
+export function getStripePriceEnvKey(
+  planId: PaidPlanId,
+  interval: BillingInterval = "monthly"
+): string {
   const map: Record<PaidPlanId, string> = {
     starter: "STRIPE_PRICE_STARTER",
     pro: "STRIPE_PRICE_PRO",
     creator: "STRIPE_PRICE_CREATOR",
     agency: "STRIPE_PRICE_AGENCY",
   };
-  return map[planId];
+  return interval === "yearly" ? `${map[planId]}_YEARLY` : map[planId];
+}
+
+export function getAgencyLiveBotPriceEnvKey(): string {
+  return "STRIPE_PRICE_AGENCY_LIVE_BOT";
 }

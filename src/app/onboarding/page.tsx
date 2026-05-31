@@ -10,12 +10,13 @@ import {
   type OnboardingState,
 } from "@/lib/onboarding/config";
 import { isPaidPlan, type PaidPlanId } from "@/lib/plans";
+import { parseBillingInterval } from "@/lib/billing-interval";
 import type { PlanId } from "@/types/database";
 
 export default async function OnboardingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ checkout?: string; plan?: string }>;
+  searchParams: Promise<{ checkout?: string; plan?: string; interval?: string }>;
 }) {
   const profile = await getProfile();
   if (!profile) return null;
@@ -25,6 +26,7 @@ export default async function OnboardingPage({
 
   let state = parseOnboardingState(profile.onboarding_state);
   const planParam = params.plan;
+  const intervalParam = parseBillingInterval(params.interval);
 
   if (
     planParam &&
@@ -35,6 +37,7 @@ export default async function OnboardingPage({
     const nextState: OnboardingState = {
       ...state,
       selected_plan: paidPlan,
+      billing_interval: intervalParam,
     };
     await supabase
       .from("profiles")

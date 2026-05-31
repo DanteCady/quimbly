@@ -28,7 +28,7 @@ export const PLAN_HIGHLIGHTS: Record<PlanId, string[]> = {
     "Reusable bot templates",
   ],
   agency: [
-    "50 chatbots across clients",
+    "5 live chatbots included (+$39/mo each extra)",
     "100,000 messages/mo",
     "Multi-client workspaces",
     "Advanced lead CRM & pipeline",
@@ -50,12 +50,16 @@ export const PLAN_COMPARISON: ComparisonFeature[] = [
   {
     label: "Chatbots",
     category: "Usage",
+    hint: "Agency plans bill live bots only — draft chatbots are unlimited.",
     values: {
       free: "1",
       starter: "1",
       pro: "1",
       creator: "5",
-      agency: "50",
+      agency: "5 live included",
+    },
+    valueSubscripts: {
+      agency: "+$39/mo per additional live bot",
     },
   },
   {

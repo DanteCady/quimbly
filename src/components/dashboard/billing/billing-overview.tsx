@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { Bot, CalendarClock, MessageSquare, Sparkles } from "lucide-react";
 import { ManageBillingButton } from "@/components/dashboard/billing/billing-plan-actions";
+import { AgencyLiveBotLicensing } from "@/components/dashboard/billing/agency-live-bot-licensing";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { formatDate, formatNumber } from "@/lib/utils";
 import type { PlanConfig } from "@/lib/plans";
+import type { LiveChatbotCapacity } from "@/lib/live-chatbot-licensing";
 import { cn } from "@/lib/utils";
 
 interface BillingOverviewProps {
@@ -14,6 +16,10 @@ interface BillingOverviewProps {
   hasStripeCustomer: boolean;
   messagesUsed: number;
   chatbotsUsed: number;
+  agencyLiveBotSummary: (LiveChatbotCapacity & {
+    estimatedAddonMonthly: number;
+    baseMonthly: number;
+  }) | null;
   subscriptionStatus: string | null;
   renewsAt: string | null;
   cancelAtPeriodEnd: boolean;
@@ -72,6 +78,7 @@ export function BillingOverview({
   hasStripeCustomer,
   messagesUsed,
   chatbotsUsed,
+  agencyLiveBotSummary,
   subscriptionStatus,
   renewsAt,
   cancelAtPeriodEnd,
@@ -82,6 +89,12 @@ export function BillingOverview({
         ? "Canceling"
         : "Active"
       : subscriptionStatus ?? (plan.id === "free" ? "Free" : "Inactive");
+
+  const hasLiveBotLicensing = Boolean(plan.liveChatbotLicensing);
+  const chatbotMeterLabel = hasLiveBotLicensing ? "Live chatbots" : "Chatbots";
+  const chatbotMeterLimit = hasLiveBotLicensing
+    ? agencyLiveBotSummary?.capacity ?? plan.chatbots
+    : plan.chatbots;
 
   return (
     <div className="space-y-6">
@@ -147,12 +160,21 @@ export function BillingOverview({
           icon={MessageSquare}
         />
         <UsageMeter
-          label="Chatbots"
+          label={chatbotMeterLabel}
           used={chatbotsUsed}
-          limit={plan.chatbots}
+          limit={chatbotMeterLimit}
           icon={Bot}
         />
       </div>
+
+      {agencyLiveBotSummary && plan.liveChatbotLicensing ? (
+        <AgencyLiveBotLicensing
+          capacity={agencyLiveBotSummary}
+          licensePrice={plan.liveChatbotLicensing.licensePriceMonthly}
+          baseMonthly={agencyLiveBotSummary.baseMonthly}
+          isDemo={isDemo}
+        />
+      ) : null}
 
       {isDemo && (
         <div className="flex items-start gap-3 rounded-xl border border-dashed border-q-purple/25 bg-muted/30 p-4 text-sm text-muted-foreground">

@@ -4,7 +4,10 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient, getProfile } from "@/lib/supabase/server";
 import { assertChatbotOwnership } from "@/lib/chatbot-ownership";
-import { canCreateChatbot } from "@/services/usage";
+import { LiveBotLicenseRequiredError } from "@/lib/live-chatbot-licensing";
+import { isDemoEmail } from "@/lib/demo-account";
+import { canCreateChatbot, getLiveChatbotCapacityForUser } from "@/services/usage";
+import { addLiveChatbotLicense } from "@/services/stripe";
 import { planContextFromProfile, resolvePlan } from "@/lib/plans";
 import { normalizePreChatFields } from "@/lib/pre-chat-form";
 import type { VisitorTrackingConfig } from "@/lib/visitor-tracking";
@@ -393,8 +396,43 @@ export async function updateChatbotBehavior(
   revalidatePath(`/dashboard/chatbots/${id}`);
 }
 
-export async function publishChatbot(id: string) {
+export async function publishChatbot(
+  id: string,
+  options?: { purchaseLicense?: boolean }
+) {
+  const profile = await getProfile();
+  if (!profile) throw new Error("Unauthorized");
+
   const supabase = await createClient();
+  await assertChatbotOwnership(supabase, id, profile.id);
+
+  const { data: chatbot } = await supabase
+    .from("chatbots")
+    .select("status")
+    .eq("id", id)
+    .eq("user_id", profile.id)
+    .single();
+
+  if (!chatbot) throw new Error("Chatbot not found");
+  if (chatbot.status === "live") return;
+
+  const planContext = planContextFromProfile(profile);
+  const capacity = await getLiveChatbotCapacityForUser(
+    profile.id,
+    planContext,
+    false
+  );
+
+  if (!capacity.canPublishAnother) {
+    if (options?.purchaseLicense && capacity.planHasLicensing) {
+      if (!isDemoEmail(profile.email)) {
+        await addLiveChatbotLicense(profile.id);
+      }
+    } else {
+      throw new LiveBotLicenseRequiredError(capacity.licensePriceMonthly);
+    }
+  }
+
   const { error } = await supabase
     .from("chatbots")
     .update({ status: "live", updated_at: new Date().toISOString() })
@@ -402,6 +440,7 @@ export async function publishChatbot(id: string) {
   if (error) throw new Error(error.message);
   revalidatePath(`/dashboard/chatbots/${id}`);
   revalidatePath("/dashboard/chatbots");
+  revalidatePath("/dashboard/billing");
 }
 
 export async function unpublishChatbot(id: string) {
