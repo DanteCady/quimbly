@@ -1,19 +1,10 @@
-"use client";
-
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Plus } from "lucide-react";
+import { getProfile } from "@/lib/supabase/server";
+import { planContextFromProfile, resolvePlan } from "@/lib/plans";
+import { createDraftTemplate } from "@/lib/actions/template";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Card,
   CardContent,
@@ -21,117 +12,39 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { toast } from "sonner";
-import type { TemplateVisibility, BotTone } from "@/types/database";
 
-export default function NewTemplatePage() {
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
-  const [form, setForm] = useState({
-    name: "",
-    description: "",
-    niche: "",
-    visibility: "private" as TemplateVisibility,
-    default_tone: "friendly" as BotTone,
-  });
+export default async function NewTemplatePage() {
+  const profile = await getProfile();
+  if (!profile) return null;
 
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    startTransition(async () => {
-      const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const { data, error } = await supabase
-        .from("bot_templates")
-        .insert({
-          owner_user_id: user.id,
-          name: form.name,
-          description: form.description || null,
-          niche: form.niche || null,
-          visibility: form.visibility,
-          status: "draft",
-          default_welcome_message: "Hi! How can I help you today?",
-          default_placeholder_text: "Type a message...",
-          default_tone: form.default_tone,
-          default_fallback_message: "I'm not sure about that. Let me help you find an answer.",
-          default_primary_color: "#6366f1",
-          licensing_enabled: form.visibility === "licensable",
-        })
-        .select("id")
-        .single();
-
-      if (error) {
-        toast.error("Failed to create template");
-        return;
-      }
-
-      toast.success("Template created");
-      router.push(`/dashboard/templates/${data.id}/builder`);
-    });
-  }
+  const plan = resolvePlan(planContextFromProfile(profile));
+  if (!plan.templates) redirect("/dashboard/billing?upgrade=templates");
 
   return (
-    <div className="mx-auto max-w-xl">
-      <Card>
-        <CardHeader>
-          <CardTitle>Create template</CardTitle>
+    <div className="mx-auto max-w-xl space-y-6">
+      <Card className="border-primary/20 bg-gradient-to-br from-primary/5 to-transparent">
+        <CardHeader className="text-center">
+          <CardTitle className="text-2xl">Create a template</CardTitle>
           <CardDescription>
-            Define a reusable chatbot configuration for your niche or clients.
+            Templates are reusable blueprints — defaults, starter knowledge, and
+            optional lead capture that roll into new chatbots in one click.
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="name">Template name</Label>
-              <Input
-                id="name"
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="description">Description</Label>
-              <Textarea
-                id="description"
-                value={form.description}
-                onChange={(e) =>
-                  setForm({ ...form, description: e.target.value })
-                }
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="niche">Niche</Label>
-              <Input
-                id="niche"
-                placeholder="e.g. Real estate, SaaS"
-                value={form.niche}
-                onChange={(e) => setForm({ ...form, niche: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Visibility</Label>
-              <Select
-                value={form.visibility}
-                onValueChange={(v) =>
-                  setForm({ ...form, visibility: v as TemplateVisibility })
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="private">Private</SelectItem>
-                  <SelectItem value="shareable">Shareable</SelectItem>
-                  <SelectItem value="licensable">Licensable</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <Button type="submit" disabled={pending}>
-              {pending ? "Creating..." : "Create template"}
+        <CardContent className="space-y-4">
+          <ul className="space-y-2 text-sm text-muted-foreground">
+            <li>Define welcome copy, tone, and brand color once</li>
+            <li>Ship starter FAQs so every deployment has content</li>
+            <li>Toggle pre-chat and lead capture for your niche</li>
+          </ul>
+          <form action={createDraftTemplate}>
+            <Button type="submit" className="w-full">
+              <Plus className="mr-2 h-4 w-4" />
+              Start building template
             </Button>
           </form>
+          <Button variant="ghost" className="w-full" asChild>
+            <Link href="/dashboard/templates">Back to templates</Link>
+          </Button>
         </CardContent>
       </Card>
     </div>

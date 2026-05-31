@@ -66,7 +66,7 @@ export default async function TemplateLicensesPage({
   return (
     <div className="space-y-6">
       <Button variant="ghost" size="sm" asChild>
-        <Link href={`/dashboard/templates/${id}`}>
+        <Link href={`/dashboard/templates/${id}/edit`}>
           <ArrowLeft className="mr-2 h-4 w-4" />
           Back to template
         </Link>

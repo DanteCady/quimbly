@@ -87,8 +87,12 @@ export async function POST(request: Request) {
         default_welcome_message: data.default_welcome_message,
         default_placeholder_text: data.default_placeholder_text,
         default_tone: data.default_tone,
+        default_goal: data.default_goal,
         default_fallback_message: data.default_fallback_message,
         default_primary_color: data.default_primary_color,
+        feature_pre_chat_gate: data.feature_pre_chat_gate,
+        feature_lead_capture: data.feature_lead_capture,
+        starter_knowledge: data.starter_knowledge,
         licensing_enabled: data.licensing_enabled,
         price_monthly: data.price_monthly ?? null,
       })

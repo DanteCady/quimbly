@@ -21,6 +21,13 @@ export const leadRequestSchema = z.object({
   metadata: z.record(z.string(), z.string()).optional(),
 });
 
+export const leadUpdateSchema = z.object({
+  name: z.string().min(1).max(200),
+  email: z.string().email(),
+  phone: z.string().max(50).nullable().optional(),
+  message: z.string().max(2000).nullable().optional(),
+});
+
 export const preChatFormFieldSchema = z.object({
   id: z.string().min(1).max(100),
   label: z.string().min(1).max(100),
@@ -130,10 +137,30 @@ export const templateSchema = z.object({
     "helpful",
     "sales_focused",
   ]),
+  default_goal: z.enum([
+    "support",
+    "sales",
+    "lead_capture",
+    "faq",
+    "booking_help",
+    "other",
+  ]),
   default_fallback_message: z.string().min(1).max(500),
   default_primary_color: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+  feature_pre_chat_gate: z.boolean(),
+  feature_lead_capture: z.boolean(),
+  starter_knowledge: z
+    .array(
+      z.object({
+        id: z.string().min(1).max(100),
+        title: z.string().min(1).max(200),
+        content: z.string().min(1).max(8000),
+      })
+    )
+    .max(50),
   licensing_enabled: z.boolean(),
   price_monthly: z.number().min(0).optional(),
+  status: z.enum(["draft", "published"]).optional(),
 });
 
 export const signupSchema = z.object({

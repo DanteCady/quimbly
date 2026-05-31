@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Bot, Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/supabase/server";
+import { planContextFromProfile, resolvePlan } from "@/lib/plans";
 import { ChatbotCard } from "@/components/chatbot/chatbot-card";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ export default async function ChatbotsPage({
   const profile = await getProfile();
   if (!profile) return null;
 
+  const plan = resolvePlan(planContextFromProfile(profile));
   const params = await searchParams;
   const supabase = await createClient();
   const { data } = await supabase
@@ -57,7 +59,11 @@ export default async function ChatbotsPage({
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {chatbots.map((bot) => (
-            <ChatbotCard key={bot.id} chatbot={bot} />
+            <ChatbotCard
+              key={bot.id}
+              chatbot={bot}
+              templatesAllowed={plan.templates}
+            />
           ))}
         </div>
       )}

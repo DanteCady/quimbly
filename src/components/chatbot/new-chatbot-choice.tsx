@@ -3,9 +3,18 @@
 import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Bot, Loader2, Sparkles, Wrench } from "lucide-react";
+import {
+  ArrowLeft,
+  Bot,
+  LayoutTemplate,
+  Loader2,
+  Sparkles,
+  Wrench,
+} from "lucide-react";
 import { createDraftChatbot } from "@/lib/actions/chatbot";
 import { AiBuildLoadingScreen } from "@/components/chatbot/ai-build-loading-screen";
+import { CreateFromTemplate } from "@/components/chatbot/create-from-template";
+import type { TemplatePickerItem } from "@/components/chatbot/template-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,11 +30,19 @@ import { toast } from "sonner";
 
 interface NewChatbotChoiceProps {
   aiSetupAllowed: boolean;
+  templatesAllowed: boolean;
+  templates: TemplatePickerItem[];
 }
 
-export function NewChatbotChoice({ aiSetupAllowed }: NewChatbotChoiceProps) {
+type CreationMode = "choose" | "ai" | "template";
+
+export function NewChatbotChoice({
+  aiSetupAllowed,
+  templatesAllowed,
+  templates,
+}: NewChatbotChoiceProps) {
   const router = useRouter();
-  const [mode, setMode] = useState<"choose" | "ai">("choose");
+  const [mode, setMode] = useState<CreationMode>("choose");
   const [websiteUrl, setWebsiteUrl] = useState("");
   const [isAiBuilding, setIsAiBuilding] = useState(false);
   const aiAbortRef = useRef<AbortController | null>(null);
@@ -105,6 +122,12 @@ export function NewChatbotChoice({ aiSetupAllowed }: NewChatbotChoiceProps) {
     }
   }
 
+  if (mode === "template") {
+    return (
+      <CreateFromTemplate templates={templates} onBack={() => setMode("choose")} />
+    );
+  }
+
   if (mode === "ai") {
     if (isAiBuilding) {
       return (
@@ -168,15 +191,52 @@ export function NewChatbotChoice({ aiSetupAllowed }: NewChatbotChoiceProps) {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-5xl space-y-6">
       <div className="text-center">
         <h2 className="text-2xl font-semibold">Create a chatbot</h2>
         <p className="mt-2 text-muted-foreground">
-          Go live in minutes with AI, or walk through the builder step by step.
+          Start from a template, scan your site with AI, or walk through the
+          builder step by step.
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-3">
+        <Card
+          className={cn(
+            "flex flex-col transition hover:border-primary/40 hover:shadow-md",
+            templatesAllowed && "border-primary/20"
+          )}
+        >
+          <CardHeader>
+            <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <LayoutTemplate className="h-5 w-5" />
+            </div>
+            <CardTitle className="text-lg">From template</CardTitle>
+            <CardDescription>
+              Deploy a reusable blueprint with starter knowledge, tone, and
+              widget defaults already in place.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="mt-auto">
+            {templatesAllowed ? (
+              <Button className="w-full" onClick={() => setMode("template")}>
+                Choose template
+              </Button>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-sm text-muted-foreground">
+                  Available on Creator and Agency.
+                </p>
+                <Button variant="outline" className="w-full" asChild>
+                  <Link href="/dashboard/billing?upgrade=templates">
+                    Upgrade to Creator
+                  </Link>
+                </Button>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
         <Card
           className={cn(
             "flex flex-col transition hover:border-primary/40 hover:shadow-md",

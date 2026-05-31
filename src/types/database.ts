@@ -1,4 +1,5 @@
 import type { VisitorTrackingConfig } from "@/lib/visitor-tracking";
+import type { TemplateStarterKnowledgeItem } from "@/lib/template-knowledge";
 
 export type PlanId = "free" | "starter" | "pro" | "creator" | "agency";
 
@@ -166,6 +167,10 @@ export interface BotTemplate {
   default_tone: BotTone;
   default_fallback_message: string;
   default_primary_color: string;
+  default_goal: ChatbotGoal;
+  starter_knowledge: TemplateStarterKnowledgeItem[];
+  feature_pre_chat_gate: boolean;
+  feature_lead_capture: boolean;
   licensing_enabled: boolean;
   price_monthly: number | null;
   builder_layout: TemplateBlock[];

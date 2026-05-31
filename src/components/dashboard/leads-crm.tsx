@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Lead } from "@/types/database";
 import { formatDateTime } from "@/lib/utils";
 import { ExportButton } from "@/components/dashboard/export-button";
+import { LeadActionsMenu } from "@/components/dashboard/lead-actions-menu";
 import { LeadsSidecar } from "@/components/dashboard/leads-sidecar";
 import { TablePagination } from "@/components/dashboard/table-pagination";
 import { Badge } from "@/components/ui/badge";
@@ -62,11 +63,27 @@ export function LeadsCrm({
   const [selectedId, setSelectedId] = useState<string | null>(
     leads[0]?.id ?? null
   );
+  const [localLeads, setLocalLeads] = useState(leads);
+
+  useEffect(() => {
+    setLocalLeads(leads);
+  }, [leads]);
 
   const selectedLead = useMemo(
-    () => leads.find((lead) => lead.id === selectedId) ?? null,
-    [leads, selectedId]
+    () => localLeads.find((lead) => lead.id === selectedId) ?? null,
+    [localLeads, selectedId]
   );
+
+  function handleLeadDeleted(leadId: string) {
+    setLocalLeads((current) => current.filter((lead) => lead.id !== leadId));
+    setSelectedId((current) => (current === leadId ? null : current));
+  }
+
+  function handleLeadUpdated(updated: LeadCrmRow) {
+    setLocalLeads((current) =>
+      current.map((lead) => (lead.id === updated.id ? updated : lead))
+    );
+  }
 
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
 
@@ -113,20 +130,23 @@ export function LeadsCrm({
                 <TableHead>Chatbot</TableHead>
                 <TableHead className="hidden lg:table-cell">Source</TableHead>
                 <TableHead>Date</TableHead>
+                <TableHead className="w-12">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {leads.length === 0 ? (
+              {localLeads.length === 0 ? (
                 <TableRow>
                   <TableCell
-                    colSpan={6}
+                    colSpan={7}
                     className="h-24 text-center text-muted-foreground"
                   >
                     No leads match this filter.
                   </TableCell>
                 </TableRow>
               ) : (
-                leads.map((lead) => (
+                localLeads.map((lead) => (
                   <TableRow
                     key={lead.id}
                     data-state={selectedId === lead.id ? "selected" : undefined}
@@ -148,6 +168,13 @@ export function LeadsCrm({
                     <TableCell className="text-muted-foreground">
                       {formatDateTime(lead.created_at)}
                     </TableCell>
+                    <TableCell className="text-right">
+                      <LeadActionsMenu
+                        lead={lead}
+                        onDeleted={() => handleLeadDeleted(lead.id)}
+                        onUpdated={handleLeadUpdated}
+                      />
+                    </TableCell>
                   </TableRow>
                 ))
               )}
@@ -165,7 +192,16 @@ export function LeadsCrm({
           </div>
         </div>
 
-        <LeadsSidecar lead={selectedLead} chatbotName={selectedLead?.chatbotName ?? "—"} />
+        <LeadsSidecar
+          lead={selectedLead}
+          chatbotName={selectedLead?.chatbotName ?? "—"}
+          onDeleted={
+            selectedLead
+              ? () => handleLeadDeleted(selectedLead.id)
+              : undefined
+          }
+          onUpdated={handleLeadUpdated}
+        />
       </div>
     </div>
   );

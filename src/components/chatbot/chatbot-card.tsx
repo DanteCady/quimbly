@@ -4,9 +4,10 @@ import { useState, useTransition } from "react";
 import type { Chatbot } from "@/types/database";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bot, Code, EyeOff, MoreHorizontal, Pencil, Rocket, Trash2 } from "lucide-react";
+import { Bot, Code, EyeOff, LayoutTemplate, MoreHorizontal, Pencil, Rocket, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { publishChatbot, unpublishChatbot } from "@/lib/actions/chatbot";
+import { createTemplateFromChatbot } from "@/lib/actions/template";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -36,13 +37,26 @@ import { formatDate } from "@/lib/utils";
 
 interface ChatbotCardProps {
   chatbot: Chatbot;
+  templatesAllowed: boolean;
 }
 
-export function ChatbotCard({ chatbot }: ChatbotCardProps) {
+export function ChatbotCard({ chatbot, templatesAllowed }: ChatbotCardProps) {
   const router = useRouter();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [unpublishOpen, setUnpublishOpen] = useState(false);
   const [pending, startTransition] = useTransition();
+
+  function handleUseAsTemplate() {
+    startTransition(async () => {
+      try {
+        await createTemplateFromChatbot(chatbot.id);
+      } catch (error) {
+        toast.error(
+          error instanceof Error ? error.message : "Failed to create template"
+        );
+      }
+    });
+  }
 
   function handleDelete() {
     startTransition(async () => {
@@ -161,6 +175,25 @@ export function ChatbotCard({ chatbot }: ChatbotCardProps) {
                   >
                     <Rocket className="mr-2 h-4 w-4" />
                     {pending ? "Publishing..." : "Publish"}
+                  </DropdownMenuItem>
+                )}
+                {templatesAllowed ? (
+                  <DropdownMenuItem
+                    disabled={pending}
+                    onSelect={(event) => {
+                      event.preventDefault();
+                      handleUseAsTemplate();
+                    }}
+                  >
+                    <LayoutTemplate className="mr-2 h-4 w-4" />
+                    {pending ? "Creating template..." : "Use as template"}
+                  </DropdownMenuItem>
+                ) : (
+                  <DropdownMenuItem asChild>
+                    <Link href="/dashboard/billing?upgrade=templates">
+                      <LayoutTemplate className="mr-2 h-4 w-4" />
+                      Use as template
+                    </Link>
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuSeparator />

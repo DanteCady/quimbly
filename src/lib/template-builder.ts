@@ -102,3 +102,29 @@ export function normalizeTemplateLayout(raw: unknown): TemplateBlock[] {
 export function enabledTemplateBlocks(layout: TemplateBlock[]): TemplateBlock[] {
   return layout.filter((block) => block.enabled || block.required);
 }
+
+export function buildLayoutFromFeatures(features: {
+  preChatGate: boolean;
+  leadCapture: boolean;
+}): TemplateBlock[] {
+  const types: TemplateBlockType[] = ["welcome", "knowledge"];
+
+  if (features.preChatGate) types.push("pre_chat_gate");
+  if (features.leadCapture) types.push("lead_capture");
+
+  types.push("behavior", "publish");
+
+  return types.map(createTemplateBlock);
+}
+
+export function readTemplateFeatures(layout: TemplateBlock[]) {
+  const normalized = normalizeTemplateLayout(layout);
+  return {
+    preChatGate: normalized.some(
+      (block) => block.type === "pre_chat_gate" && block.enabled
+    ),
+    leadCapture: normalized.some(
+      (block) => block.type === "lead_capture" && block.enabled
+    ),
+  };
+}

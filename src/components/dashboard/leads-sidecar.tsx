@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { formatDateTime } from "@/lib/utils";
 import type { LeadCrmRow } from "@/components/dashboard/leads-crm";
+import { LeadActionsMenu } from "@/components/dashboard/lead-actions-menu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -19,6 +20,8 @@ import { toast } from "sonner";
 interface LeadsSidecarProps {
   lead: LeadCrmRow | null;
   chatbotName: string;
+  onDeleted?: () => void;
+  onUpdated?: (lead: LeadCrmRow) => void;
 }
 
 function sourceLabel(source: string) {
@@ -27,7 +30,12 @@ function sourceLabel(source: string) {
   return source;
 }
 
-export function LeadsSidecar({ lead, chatbotName }: LeadsSidecarProps) {
+export function LeadsSidecar({
+  lead,
+  chatbotName,
+  onDeleted,
+  onUpdated,
+}: LeadsSidecarProps) {
   const [pending, startTransition] = useTransition();
   const [activeAction, setActiveAction] = useState<
     "draft_email" | "suggest_next_step" | null
@@ -104,11 +112,21 @@ export function LeadsSidecar({ lead, chatbotName }: LeadsSidecarProps) {
   return (
     <aside className="flex h-full min-h-[420px] flex-col rounded-xl border bg-card">
       <div className="border-b p-5">
-        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          Lead profile
-        </p>
-        <h3 className="mt-1 text-lg font-semibold">{lead.name}</h3>
-        <p className="text-sm text-muted-foreground">{lead.email}</p>
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              Lead profile
+            </p>
+            <h3 className="mt-1 text-lg font-semibold">{lead.name}</h3>
+            <p className="text-sm text-muted-foreground">{lead.email}</p>
+          </div>
+          <LeadActionsMenu
+            lead={lead}
+            onDeleted={onDeleted}
+            onUpdated={onUpdated}
+            align="end"
+          />
+        </div>
         <div className="mt-3 flex flex-wrap gap-2">
           <Badge variant="secondary">{chatbotName}</Badge>
           <Badge variant="outline">{sourceLabel(lead.source)}</Badge>

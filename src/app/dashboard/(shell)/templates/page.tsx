@@ -4,18 +4,9 @@ import { FileText, Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/supabase/server";
 import { planContextFromProfile, resolvePlan } from "@/lib/plans";
-import { formatDate } from "@/lib/utils";
+import { TemplateCard, type TemplatePickerItem } from "@/components/chatbot/template-card";
 import { EmptyState } from "@/components/dashboard/empty-state";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import type { BotTemplate } from "@/types/database";
 
 export default async function TemplatesPage() {
   const profile = await getProfile();
@@ -29,18 +20,24 @@ export default async function TemplatesPage() {
   const supabase = await createClient();
   const { data } = await supabase
     .from("bot_templates")
-    .select("*")
+    .select(
+      "id, name, description, niche, status, default_primary_color, starter_knowledge, default_welcome_message"
+    )
     .eq("owner_user_id", profile.id)
     .order("updated_at", { ascending: false });
 
-  const templates = (data ?? []) as BotTemplate[];
+  const templates = (data ?? []) as TemplatePickerItem[];
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <p className="text-muted-foreground">
-          Create reusable chatbot templates for yourself or clients.
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-lg font-semibold">Templates</h2>
+          <p className="text-sm text-muted-foreground">
+            Reusable blueprints for niches and clients — deploy new chatbots
+            without rebuilding from scratch.
+          </p>
+        </div>
         <Button asChild>
           <Link href="/dashboard/templates/new">
             <Plus className="mr-2 h-4 w-4" />
@@ -53,35 +50,14 @@ export default async function TemplatesPage() {
         <EmptyState
           icon={FileText}
           title="No templates yet"
-          description="Build a template once and deploy it across multiple clients."
+          description="Build a blueprint with defaults and starter knowledge, then create chatbots from it in one click."
           actionLabel="Create template"
           actionHref="/dashboard/templates/new"
         />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {templates.map((tmpl) => (
-            <Card key={tmpl.id} className="transition-shadow hover:shadow-md">
-              <CardHeader>
-                <div className="flex items-start justify-between">
-                  <CardTitle className="text-base">{tmpl.name}</CardTitle>
-                  <Badge variant={tmpl.status === "published" ? "success" : "secondary"}>
-                    {tmpl.status}
-                  </Badge>
-                </div>
-                <CardDescription className="line-clamp-2">
-                  {tmpl.description ?? "No description"}
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="flex items-center justify-between text-xs text-muted-foreground">
-                  <span className="capitalize">{tmpl.visibility}</span>
-                  <span>{formatDate(tmpl.updated_at)}</span>
-                </div>
-                <Button variant="outline" size="sm" className="mt-4 w-full" asChild>
-                  <Link href={`/dashboard/templates/${tmpl.id}`}>Manage</Link>
-                </Button>
-              </CardContent>
-            </Card>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {templates.map((template) => (
+            <TemplateCard key={template.id} template={template} />
           ))}
         </div>
       )}
