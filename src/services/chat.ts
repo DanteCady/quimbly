@@ -1,6 +1,10 @@
 import { createServiceClient } from "@/lib/supabase/admin";
 import { planContextFromProfile, resolvePlan } from "@/lib/plans";
 import { normalizePreChatFields } from "@/lib/pre-chat-form";
+import {
+  DEFAULT_POST_CHAT_FEEDBACK,
+  normalizePostChatFeedback,
+} from "@/lib/post-chat-feedback";
 import { generateChatResponse } from "@/services/openai";
 import {
   checkMessageLimit,
@@ -103,7 +107,7 @@ export async function processChat(input: ChatInput): Promise<ChatResult> {
   if (!chatbot) throw new Error("Chatbot not found");
 
   if (input.mode === "widget" || input.mode === "demo") {
-    if (chatbot.status !== "live" && input.mode === "widget") {
+    if (chatbot.status !== "live") {
       throw new Error("Chatbot is not live");
     }
     if (!validateOrigin(chatbot, input.origin ?? null)) {
@@ -275,7 +279,7 @@ export async function getPublicChatbotConfig(chatbotId: string) {
   const { data } = await supabase
     .from("chatbots")
     .select(
-      "id, user_id, status, welcome_message, placeholder_text, primary_color, avatar_text, logo_url, position, widget_user_bubble_color, widget_panel_background, widget_messages_background, lead_capture_enabled, lead_capture_prompt, pre_chat_gate_enabled, pre_chat_gate_title, pre_chat_gate_description, pre_chat_gate_fields, business_name, allowed_domains, active_hours_enabled, active_hours_timezone, active_hours_start, active_hours_end, active_hours_days, outside_hours_message, visitor_tracking_enabled, visitor_tracking_config"
+      "id, user_id, status, welcome_message, placeholder_text, primary_color, avatar_text, logo_url, position, widget_user_bubble_color, widget_panel_background, widget_messages_background, lead_capture_enabled, lead_capture_prompt, pre_chat_gate_enabled, pre_chat_gate_title, pre_chat_gate_description, pre_chat_gate_fields, business_name, allowed_domains, active_hours_enabled, active_hours_timezone, active_hours_start, active_hours_end, active_hours_days, outside_hours_message, visitor_tracking_enabled, visitor_tracking_config, post_chat_feedback_enabled, post_chat_resolution_enabled, post_chat_rating_enabled, post_chat_resolution_prompt, post_chat_rating_prompt, post_chat_thank_you_message"
     )
     .eq("id", chatbotId)
     .single();
@@ -310,7 +314,8 @@ async function sanitizePublicConfig(
         })
       : { plan: "free", email: null }
   );
-  const { user_id: _ownerId, ...config } = chatbot;
+  const { user_id: ownerId, ...config } = chatbot;
+  void ownerId;
 
   if (!plan.leadCapture) {
     config.lead_capture_enabled = false;
@@ -347,6 +352,33 @@ async function sanitizePublicConfig(
 
   delete config.visitor_tracking_enabled;
   delete config.visitor_tracking_config;
+
+  if (!plan.conversationHistory) {
+    config.post_chat_feedback_enabled = false;
+    config.post_chat_resolution_enabled = false;
+    config.post_chat_rating_enabled = false;
+  } else {
+    const feedback = normalizePostChatFeedback({
+      post_chat_feedback_enabled: Boolean(config.post_chat_feedback_enabled),
+      post_chat_resolution_enabled: Boolean(config.post_chat_resolution_enabled),
+      post_chat_rating_enabled: Boolean(config.post_chat_rating_enabled),
+      post_chat_resolution_prompt: String(
+        config.post_chat_resolution_prompt ?? DEFAULT_POST_CHAT_FEEDBACK.resolution_prompt
+      ),
+      post_chat_rating_prompt: String(
+        config.post_chat_rating_prompt ?? DEFAULT_POST_CHAT_FEEDBACK.rating_prompt
+      ),
+      post_chat_thank_you_message: String(
+        config.post_chat_thank_you_message ?? DEFAULT_POST_CHAT_FEEDBACK.thank_you_message
+      ),
+    });
+    config.post_chat_feedback_enabled = feedback.enabled;
+    config.post_chat_resolution_enabled = feedback.resolution_enabled;
+    config.post_chat_rating_enabled = feedback.rating_enabled;
+    config.post_chat_resolution_prompt = feedback.resolution_prompt;
+    config.post_chat_rating_prompt = feedback.rating_prompt;
+    config.post_chat_thank_you_message = feedback.thank_you_message;
+  }
 
   if (!plan.widgetCustomization) {
     const defaults = applyDefaultWidgetTheme(config);

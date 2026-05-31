@@ -191,7 +191,7 @@ export function NewChatbotChoice({
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="w-full space-y-6">
       <div className="text-center">
         <h2 className="text-2xl font-semibold">Create a chatbot</h2>
         <p className="mt-2 text-muted-foreground">

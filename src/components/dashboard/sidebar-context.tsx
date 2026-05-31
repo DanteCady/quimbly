@@ -4,12 +4,29 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
-  useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 
 const STORAGE_KEY = "quimbly-sidebar-collapsed";
+
+const sidebarListeners = new Set<() => void>();
+
+function readCollapsed(): boolean {
+  if (typeof window === "undefined") return false;
+  return localStorage.getItem(STORAGE_KEY) === "1";
+}
+
+function subscribeSidebar(onStoreChange: () => void) {
+  sidebarListeners.add(onStoreChange);
+  return () => {
+    sidebarListeners.delete(onStoreChange);
+  };
+}
+
+function emitSidebarChange() {
+  sidebarListeners.forEach((listener) => listener());
+}
 
 interface SidebarContextValue {
   collapsed: boolean;
@@ -19,19 +36,16 @@ interface SidebarContextValue {
 const SidebarContext = createContext<SidebarContextValue | null>(null);
 
 export function SidebarProvider({ children }: { children: ReactNode }) {
-  const [collapsed, setCollapsed] = useState(false);
-
-  useEffect(() => {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored === "1") setCollapsed(true);
-  }, []);
+  const collapsed = useSyncExternalStore(
+    subscribeSidebar,
+    readCollapsed,
+    () => false
+  );
 
   const toggle = useCallback(() => {
-    setCollapsed((current) => {
-      const next = !current;
-      localStorage.setItem(STORAGE_KEY, next ? "1" : "0");
-      return next;
-    });
+    const next = !readCollapsed();
+    localStorage.setItem(STORAGE_KEY, next ? "1" : "0");
+    emitSidebarChange();
   }, []);
 
   return (

@@ -11,7 +11,6 @@ export default function PrivacyPage() {
     <LegalPage
       title="Privacy Policy"
       description="How Quimbly collects, uses, and protects your personal information."
-      path="/privacy"
     >
       <p>
         Quimbly (&quot;we,&quot; &quot;us,&quot; or &quot;our&quot;) respects your privacy. This Privacy Policy

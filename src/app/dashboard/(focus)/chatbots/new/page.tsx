@@ -27,7 +27,7 @@ export default async function NewChatbotPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="w-full">
       <NewChatbotChoice
         aiSetupAllowed={plan.leadCapture}
         templatesAllowed={plan.templates}

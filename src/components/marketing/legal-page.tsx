@@ -4,7 +4,6 @@ import { createMetadata } from "@/lib/seo";
 interface LegalPageProps {
   title: string;
   description: string;
-  path: string;
   lastUpdated?: string;
   children: React.ReactNode;
 }
@@ -12,7 +11,6 @@ interface LegalPageProps {
 export function LegalPage({
   title,
   description,
-  path,
   lastUpdated = "May 30, 2026",
   children,
 }: LegalPageProps) {

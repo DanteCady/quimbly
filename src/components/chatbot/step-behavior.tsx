@@ -93,7 +93,7 @@ export function StepBehavior({ chatbot, chatbotId }: StepBehaviorProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mx-auto max-w-xl space-y-6">
+    <form onSubmit={handleSubmit} className="w-full max-w-3xl space-y-6">
       <div>
         <h3 className="text-sm font-semibold">Conversation behavior</h3>
         <p className="text-sm text-muted-foreground">

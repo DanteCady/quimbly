@@ -11,7 +11,6 @@ export default function TermsPage() {
     <LegalPage
       title="Terms of Service"
       description="The terms and conditions governing your use of the Quimbly platform."
-      path="/terms"
     >
       <p>
         These Terms of Service (&quot;Terms&quot;) govern your access to and use of Quimbly&apos;s

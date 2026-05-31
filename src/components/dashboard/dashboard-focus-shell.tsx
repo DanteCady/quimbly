@@ -15,7 +15,7 @@ export function DashboardFocusShell({
   return (
     <div className="flex h-screen flex-col bg-background">
       <FocusHeader email={email} fullName={fullName} />
-      <main className="flex-1 overflow-y-auto p-6">{children}</main>
+      <main className="flex-1 overflow-y-auto p-6 md:p-8 lg:px-10">{children}</main>
     </div>
   );
 }

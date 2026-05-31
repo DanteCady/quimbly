@@ -58,7 +58,7 @@ export async function POST(request: Request, { params }: RouteParams) {
       scrapeResult.pages,
       chatbot.business_name
     );
-    await persistWebsiteCorpus(id, scrapeResult.pages);
+    await persistWebsiteCorpus(id, scrapeResult.pages, auth.user!.id);
 
     let imported = 0;
     let businessDescription = chatbot.business_description ?? "";

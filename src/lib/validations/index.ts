@@ -16,6 +16,7 @@ export const leadRequestSchema = z.object({
   phone: z.string().max(50).optional(),
   message: z.string().max(2000).optional(),
   conversationId: z.string().uuid().nullish(),
+  visitorId: z.string().max(100).optional(),
   source: z.enum(["widget", "pre_chat_gate"]).optional(),
   fields: z.record(z.string(), z.string()).optional(),
   metadata: z.record(z.string(), z.string()).optional(),
@@ -120,6 +121,7 @@ export const closeConversationSchema = z.object({
   chatbotId: z.string().uuid(),
   visitorId: z.string().min(1).max(200),
   resolved: z.boolean().nullable(),
+  rating: z.number().int().min(1).max(5).nullable().optional(),
 });
 
 export const templateSchema = z.object({

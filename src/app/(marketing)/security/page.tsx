@@ -11,7 +11,6 @@ export default function SecurityPage() {
     <LegalPage
       title="Security"
       description="How Quimbly protects your data, chatbots, and customer conversations."
-      path="/security"
     >
       <p>
         Security is foundational to Quimbly. We implement technical and organizational

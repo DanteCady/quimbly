@@ -35,7 +35,8 @@ export async function POST(request: Request, { params }: RouteParams) {
       id,
       data!.chatbotId,
       data!.visitorId,
-      data!.resolved
+      data!.resolved,
+      data!.rating ?? null
     );
 
     return withCors(jsonOk({ closed: true }));

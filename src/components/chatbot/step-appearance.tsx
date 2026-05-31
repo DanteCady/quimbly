@@ -11,7 +11,6 @@ import {
   DEFAULT_WIDGET_AVATAR_TEXT,
   DEFAULT_WIDGET_MESSAGES_BACKGROUND,
   DEFAULT_WIDGET_PANEL_BACKGROUND,
-  DEFAULT_WIDGET_POSITION,
   DEFAULT_WIDGET_PRIMARY_COLOR,
   resolveUserBubbleColor,
 } from "@/lib/widget-theme";
@@ -26,6 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { normalizePostChatFeedback, postChatFeedbackActive } from "@/lib/post-chat-feedback";
 import { ChatPreview } from "@/components/chatbot/chat-preview";
 import { toast } from "sonner";
 
@@ -34,6 +34,7 @@ interface StepAppearanceProps {
   chatbotId: string;
   widgetCustomizationAllowed: boolean;
   leadCaptureAllowed: boolean;
+  postChatFeedbackAllowed: boolean;
   removeBrandingAllowed: boolean;
   visitorTrackingAllowed: boolean;
 }
@@ -56,6 +57,7 @@ export function StepAppearance({
   chatbotId,
   widgetCustomizationAllowed,
   leadCaptureAllowed,
+  postChatFeedbackAllowed,
   removeBrandingAllowed,
   visitorTrackingAllowed,
 }: StepAppearanceProps) {
@@ -344,10 +346,14 @@ export function StepAppearance({
         <SubscriptionFeaturesPanel
           chatbotId={chatbotId}
           leadCaptureAllowed={leadCaptureAllowed}
+          postChatFeedbackAllowed={postChatFeedbackAllowed}
           removeBrandingAllowed={removeBrandingAllowed}
           visitorTrackingAllowed={visitorTrackingAllowed}
           preChatEnabled={chatbot.pre_chat_gate_enabled}
           inChatEnabled={chatbot.lead_capture_enabled}
+          postChatFeedbackEnabled={postChatFeedbackActive(
+            normalizePostChatFeedback(chatbot)
+          )}
           visitorTrackingEnabled={chatbot.visitor_tracking_enabled ?? false}
         />
 

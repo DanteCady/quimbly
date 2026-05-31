@@ -89,6 +89,12 @@ export interface Chatbot {
   outside_hours_message: string;
   visitor_tracking_enabled: boolean;
   visitor_tracking_config: VisitorTrackingConfig;
+  post_chat_feedback_enabled: boolean;
+  post_chat_resolution_enabled: boolean;
+  post_chat_rating_enabled: boolean;
+  post_chat_resolution_prompt: string;
+  post_chat_rating_prompt: string;
+  post_chat_thank_you_message: string;
   created_at: string;
   updated_at: string;
 }
@@ -123,6 +129,7 @@ export interface Conversation {
   source: "widget" | "preview" | "demo";
   status: ConversationStatus;
   resolved: boolean | null;
+  rating: number | null;
   closed_at: string | null;
   metadata: Record<string, unknown> | null;
   created_at: string;

@@ -6,9 +6,11 @@ import { useTransition } from "react";
 import { ChevronRight } from "lucide-react";
 import {
   saveInChatLeadCaptureSettings,
+  savePostChatFeedbackSettings,
   savePreChatGateSettings,
   saveVisitorTrackingSettings,
 } from "@/lib/actions/chatbot";
+import { DEFAULT_POST_CHAT_FEEDBACK } from "@/lib/post-chat-feedback";
 import { DEFAULT_VISITOR_TRACKING_CONFIG } from "@/lib/visitor-tracking";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,10 +21,12 @@ import { toast } from "sonner";
 interface SubscriptionFeaturesPanelProps {
   chatbotId: string;
   leadCaptureAllowed: boolean;
+  postChatFeedbackAllowed: boolean;
   removeBrandingAllowed: boolean;
   visitorTrackingAllowed: boolean;
   preChatEnabled: boolean;
   inChatEnabled: boolean;
+  postChatFeedbackEnabled: boolean;
   visitorTrackingEnabled: boolean;
 }
 
@@ -104,10 +108,12 @@ function FeatureRow({
 export function SubscriptionFeaturesPanel({
   chatbotId,
   leadCaptureAllowed,
+  postChatFeedbackAllowed,
   removeBrandingAllowed,
   visitorTrackingAllowed,
   preChatEnabled,
   inChatEnabled,
+  postChatFeedbackEnabled,
   visitorTrackingEnabled,
 }: SubscriptionFeaturesPanelProps) {
   const router = useRouter();
@@ -183,6 +189,28 @@ export function SubscriptionFeaturesPanel({
         router.refresh();
       } catch {
         toast.error("Failed to update digital user tracking");
+      }
+    });
+  }
+
+  function handleFeedbackToggle(checked: boolean) {
+    if (!postChatFeedbackAllowed || pending) return;
+
+    if (checked) {
+      router.push(`/dashboard/chatbots/${chatbotId}/builder/growth/feedback`);
+      return;
+    }
+
+    startTransition(async () => {
+      try {
+        await savePostChatFeedbackSettings(chatbotId, {
+          ...DEFAULT_POST_CHAT_FEEDBACK,
+          enabled: false,
+        });
+        toast.success("Post-chat feedback turned off");
+        router.refresh();
+      } catch {
+        toast.error("Failed to update post-chat feedback");
       }
     });
   }
@@ -268,6 +296,40 @@ export function SubscriptionFeaturesPanel({
         </div>
 
         {!visitorTrackingAllowed ? (
+          <Button asChild size="sm" variant="outline">
+            <Link href="/dashboard/billing">Compare plans</Link>
+          </Button>
+        ) : null}
+      </div>
+
+      <div className="space-y-4 rounded-xl border p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-semibold">Post-chat feedback</h3>
+            <p className="text-sm text-muted-foreground">
+              Ask if the issue was resolved and collect optional star ratings.
+            </p>
+          </div>
+          {!postChatFeedbackAllowed ? <UpgradeBadge plan="Pro" /> : null}
+        </div>
+
+        <div className="overflow-hidden rounded-lg border">
+          <FeatureRow
+            id="post_chat_feedback"
+            title="Feedback & ratings"
+            description="Resolution prompt, 1–5 star rating, and a thank-you screen."
+            checked={postChatFeedbackAllowed && postChatFeedbackEnabled}
+            disabled={!postChatFeedbackAllowed || pending}
+            configureHref={
+              postChatFeedbackAllowed
+                ? `/dashboard/chatbots/${chatbotId}/builder/growth/feedback`
+                : undefined
+            }
+            onToggle={handleFeedbackToggle}
+          />
+        </div>
+
+        {!postChatFeedbackAllowed ? (
           <Button asChild size="sm" variant="outline">
             <Link href="/dashboard/billing">Compare plans</Link>
           </Button>

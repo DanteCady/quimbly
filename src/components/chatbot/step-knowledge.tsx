@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
 import type { ChatbotKnowledgeItem } from "@/types/database";
@@ -41,13 +41,19 @@ export function StepKnowledge({
 }: StepKnowledgeProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [orderedItems, setOrderedItems] = useState(items);
+  const itemKey = items.map((item) => item.id).join(",");
+  const [orderState, setOrderState] = useState<{
+    key: string;
+    items: ChatbotKnowledgeItem[];
+  }>(() => ({ key: itemKey, items }));
+
+  if (orderState.key !== itemKey) {
+    setOrderState({ key: itemKey, items });
+  }
+
+  const orderedItems = orderState.items;
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
-
-  useEffect(() => {
-    setOrderedItems(items);
-  }, [items]);
 
   function handleAdd(e: React.FormEvent) {
     e.preventDefault();
@@ -72,7 +78,7 @@ export function StepKnowledge({
   }
 
   function handleReorder(nextItems: ChatbotKnowledgeItem[]) {
-    setOrderedItems(nextItems);
+    setOrderState({ key: itemKey, items: nextItems });
     startTransition(async () => {
       try {
         await reorderKnowledgeItems(
@@ -80,14 +86,15 @@ export function StepKnowledge({
           nextItems.map((item) => item.id)
         );
       } catch {
-        setOrderedItems(items);
+        setOrderState({ key: itemKey, items });
         toast.error("Failed to save order");
       }
     });
   }
 
   return (
-    <div className="mx-auto max-w-xl space-y-6">
+    <div className="grid gap-8 lg:grid-cols-2 lg:items-start">
+      <div className="space-y-6">
       {websiteImportAllowed ? (
         <WebsiteKnowledgeImport
           chatbotId={chatbotId}
@@ -134,7 +141,9 @@ export function StepKnowledge({
           </form>
         </CardContent>
       </Card>
+      </div>
 
+      <div className="space-y-6 lg:sticky lg:top-6">
       {orderedItems.length > 0 && (
         <div className="space-y-3">
           <div>
@@ -185,6 +194,7 @@ export function StepKnowledge({
       >
         Continue to Appearance
       </Button>
+      </div>
     </div>
   );
 }

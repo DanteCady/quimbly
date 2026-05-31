@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import type { PreChatFieldType, PreChatFormField } from "@/types/database";
 import { DEFAULT_PRE_CHAT_FIELDS } from "@/lib/pre-chat-form";

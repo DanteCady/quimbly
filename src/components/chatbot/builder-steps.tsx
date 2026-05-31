@@ -22,7 +22,7 @@ export function BuilderSteps({ chatbotId, currentStep }: BuilderStepsProps) {
 
   return (
     <nav aria-label="Builder progress" className="mb-8">
-      <ol className="flex items-center gap-2">
+      <ol className="flex flex-wrap items-center gap-2 lg:gap-3">
         {BUILDER_STEPS.map((step, idx) => {
           const isComplete = step.id < currentStep;
           const isCurrent = step.id === currentStep;

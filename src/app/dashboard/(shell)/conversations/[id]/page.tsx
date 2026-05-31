@@ -81,6 +81,17 @@ export default async function ConversationDetailPage({
           <CardDescription>
             Started {formatDateTime(conversation.created_at)} · Source:{" "}
             {conversation.source}
+            {conversation.rating != null && (
+              <>
+                {" "}
+                · Rating:{" "}
+                <span className="text-amber-500">
+                  {"★".repeat(conversation.rating)}
+                  {"☆".repeat(5 - conversation.rating)}
+                </span>{" "}
+                ({conversation.rating}/5)
+              </>
+            )}
             {conversation.status === "closed" && (
               <>
                 {" "}

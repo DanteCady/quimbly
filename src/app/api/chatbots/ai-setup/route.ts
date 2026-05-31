@@ -76,7 +76,7 @@ export async function POST(request: Request) {
       return jsonError("Failed to create chatbot", 500);
     }
 
-    await persistWebsiteCorpus(chatbot.id, scrapeResult.pages);
+    await persistWebsiteCorpus(chatbot.id, scrapeResult.pages, auth.user!.id);
 
     let knowledgeImported = 0;
     if (extracted.items.length > 0) {

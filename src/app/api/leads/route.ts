@@ -127,6 +127,29 @@ export async function POST(request: Request) {
       metadata = { ...data!.metadata, ...metadata };
     }
 
+    if (data!.conversationId) {
+      const { data: conversation, error: conversationError } = await supabase
+        .from("conversations")
+        .select("id, chatbot_id, visitor_id")
+        .eq("id", data!.conversationId)
+        .maybeSingle();
+
+      if (
+        conversationError ||
+        !conversation ||
+        conversation.chatbot_id !== chatbot.id
+      ) {
+        return withWidgetCors(jsonError("Invalid conversation", 400));
+      }
+
+      if (
+        data!.visitorId &&
+        conversation.visitor_id !== data!.visitorId
+      ) {
+        return withWidgetCors(jsonError("Invalid conversation", 400));
+      }
+    }
+
     const { data: lead, error: insertError } = await supabase
       .from("leads")
       .insert({

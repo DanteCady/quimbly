@@ -2,13 +2,15 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
-import { getProfile } from "@/lib/supabase/server";
+import { createClient, getProfile } from "@/lib/supabase/server";
+import { assertChatbotOwnership } from "@/lib/chatbot-ownership";
 import { canCreateChatbot } from "@/services/usage";
 import { planContextFromProfile, resolvePlan } from "@/lib/plans";
 import { normalizePreChatFields } from "@/lib/pre-chat-form";
 import type { VisitorTrackingConfig } from "@/lib/visitor-tracking";
 import { normalizeVisitorTrackingConfig } from "@/lib/visitor-tracking";
+import type { PostChatFeedbackConfig } from "@/lib/post-chat-feedback";
+import { DEFAULT_POST_CHAT_FEEDBACK } from "@/lib/post-chat-feedback";
 import { DEFAULT_WIDGET_THEME } from "@/lib/widget-theme";
 import type {
   ChatbotGoal,
@@ -192,6 +194,7 @@ function revalidateGrowthPaths(chatbotId: string) {
   revalidatePath(`/dashboard/chatbots/${chatbotId}/builder/growth/in-chat`);
   revalidatePath(`/dashboard/chatbots/${chatbotId}/builder/growth/branding`);
   revalidatePath(`/dashboard/chatbots/${chatbotId}/builder/growth/tracking`);
+  revalidatePath(`/dashboard/chatbots/${chatbotId}/builder/growth/feedback`);
   revalidatePath(`/dashboard/chatbots/${chatbotId}`);
 }
 
@@ -216,6 +219,42 @@ export async function saveVisitorTrackingSettings(
     .update({
       visitor_tracking_enabled: data.enabled,
       visitor_tracking_config: normalizeVisitorTrackingConfig(data.config),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id);
+  if (error) throw new Error(error.message);
+  revalidateGrowthPaths(id);
+}
+
+export async function savePostChatFeedbackSettings(
+  id: string,
+  data: PostChatFeedbackConfig
+) {
+  const profile = await getProfile();
+  if (!profile) throw new Error("Unauthorized");
+
+  const plan = resolvePlan(planContextFromProfile(profile));
+  if (!plan.conversationHistory) {
+    throw new Error("Upgrade to Pro to use post-chat feedback");
+  }
+
+  if (data.enabled && !data.resolution_enabled && !data.rating_enabled) {
+    throw new Error("Enable resolution prompt or star rating");
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("chatbots")
+    .update({
+      post_chat_feedback_enabled: data.enabled,
+      post_chat_resolution_enabled: data.resolution_enabled,
+      post_chat_rating_enabled: data.rating_enabled,
+      post_chat_resolution_prompt:
+        data.resolution_prompt.trim() || DEFAULT_POST_CHAT_FEEDBACK.resolution_prompt,
+      post_chat_rating_prompt:
+        data.rating_prompt.trim() || DEFAULT_POST_CHAT_FEEDBACK.rating_prompt,
+      post_chat_thank_you_message:
+        data.thank_you_message.trim() || DEFAULT_POST_CHAT_FEEDBACK.thank_you_message,
       updated_at: new Date().toISOString(),
     })
     .eq("id", id);
@@ -365,6 +404,8 @@ export async function addKnowledgeItem(
   if (!profile) throw new Error("Unauthorized");
 
   const supabase = await createClient();
+  await assertChatbotOwnership(supabase, chatbotId, profile.id);
+
   const { data: lastItem } = await supabase
     .from("chatbot_knowledge_items")
     .select("sort_order")
@@ -395,6 +436,8 @@ export async function reorderKnowledgeItems(
   if (!profile) throw new Error("Unauthorized");
 
   const supabase = await createClient();
+  await assertChatbotOwnership(supabase, chatbotId, profile.id);
+
   const updates = orderedIds.map((id, sort_order) =>
     supabase
       .from("chatbot_knowledge_items")
@@ -415,8 +458,17 @@ export async function reorderKnowledgeItems(
 }
 
 export async function deleteKnowledgeItem(id: string, chatbotId: string) {
+  const profile = await getProfile();
+  if (!profile) throw new Error("Unauthorized");
+
   const supabase = await createClient();
-  await supabase.from("chatbot_knowledge_items").delete().eq("id", id);
+  await assertChatbotOwnership(supabase, chatbotId, profile.id);
+  const { error } = await supabase
+    .from("chatbot_knowledge_items")
+    .delete()
+    .eq("id", id)
+    .eq("chatbot_id", chatbotId);
+  if (error) throw new Error(error.message);
   revalidatePath(`/dashboard/chatbots/${chatbotId}/builder`);
 }
 

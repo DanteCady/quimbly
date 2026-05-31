@@ -50,7 +50,7 @@ export default async function ChatbotBuilderPage({
   const stepTitles = ["Basics", "Knowledge", "Appearance", "Behavior", "Publish"];
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="w-full">
       <div className="mb-6">
         <h2 className="text-lg font-semibold">{bot.name}</h2>
         <p className="text-sm text-muted-foreground">
@@ -85,6 +85,7 @@ export default async function ChatbotBuilderPage({
           chatbotId={id}
           widgetCustomizationAllowed={plan.widgetCustomization}
           leadCaptureAllowed={plan.leadCapture}
+          postChatFeedbackAllowed={plan.conversationHistory}
           removeBrandingAllowed={plan.removeBranding}
           visitorTrackingAllowed={plan.visitorTracking}
         />

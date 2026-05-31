@@ -18,13 +18,14 @@ export function corpusFromPages(pages: ScrapedPage[]): string {
 
 export async function persistWebsiteCorpus(
   chatbotId: string,
-  pages: ScrapedPage[]
+  pages: ScrapedPage[],
+  userId?: string
 ): Promise<string> {
   const corpus = corpusFromPages(pages);
   const supabase = createServiceClient();
   const syncedAt = new Date().toISOString();
 
-  await supabase
+  let query = supabase
     .from("chatbots")
     .update({
       website_knowledge_corpus: corpus || null,
@@ -32,6 +33,15 @@ export async function persistWebsiteCorpus(
       updated_at: syncedAt,
     })
     .eq("id", chatbotId);
+
+  if (userId) {
+    query = query.eq("user_id", userId);
+  }
+
+  const { error } = await query;
+  if (error) {
+    throw new Error(error.message);
+  }
 
   return corpus;
 }

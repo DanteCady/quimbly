@@ -27,7 +27,8 @@
   var showLeadForm = false;
   var userMessageCount = 0;
   var resolutionEl = null;
-  var pendingCloseOnResolve = false;
+  var inputAreaEl = null;
+  var thankYouVisible = false;
   var gateCompleted = sessionStorage.getItem(gateStorageKey) === "1";
   var chatInterfaceReady = false;
   var visitorContext = null;
@@ -107,6 +108,10 @@
     ".quimbly-panel{position:fixed;bottom:80px;width:380px;max-width:calc(100vw - 32px);height:520px;max-height:calc(100vh - 120px);background:var(--quimbly-panel-bg,#fff);color:#18181b;color-scheme:light;border-radius:16px;box-shadow:0 8px 40px rgba(0,0,0,.12);display:none;flex-direction:column;overflow:hidden;border:1px solid #e4e4e7}" +
     ".quimbly-panel.open{display:flex}" +
     ".quimbly-header{padding:16px;color:#fff;display:flex;align-items:center;gap:12px}" +
+    ".quimbly-header-title{flex:1;min-width:0}" +
+    ".quimbly-header-minimize{margin-left:auto;flex-shrink:0;width:32px;height:32px;border:none;border-radius:8px;background:rgba(255,255,255,.15);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s}" +
+    ".quimbly-header-minimize:hover{background:rgba(255,255,255,.28)}" +
+    ".quimbly-header-minimize svg{width:16px;height:16px;display:block}" +
     ".quimbly-header-avatar{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-weight:600;color:#fff;overflow:hidden}" +
     ".quimbly-header-avatar img,.quimbly-bubble:not(.quimbly-bubble-logo) img{width:100%;height:100%;object-fit:cover;border-radius:50%}" +
     ".quimbly-messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--quimbly-messages-bg,#fafafa);color:#18181b}" +
@@ -137,6 +142,17 @@
     ".quimbly-resolution-btns{display:flex;gap:8px}" +
     ".quimbly-resolution-btns button{flex:1;border-radius:8px;padding:8px 12px;font-size:13px;font-weight:500;cursor:pointer;border:1px solid #e4e4e7;background:#fff;color:#18181b}" +
     ".quimbly-resolution-btns button.quimbly-res-yes{color:#fff;border:none}" +
+    ".quimbly-feedback-rating-prompt{margin:12px 0 8px;font-size:13px;line-height:1.45;color:#18181b}" +
+    ".quimbly-feedback-rating-prompt:first-child{margin-top:0}" +
+    ".quimbly-stars{display:flex;gap:4px;justify-content:flex-start}" +
+    ".quimbly-star{border:none;background:transparent;padding:0;font-size:22px;line-height:1;cursor:pointer;color:#d4d4d8;transition:color .15s,transform .15s}" +
+    ".quimbly-star:hover,.quimbly-star.quimbly-star-active{color:#facc15;transform:scale(1.05)}" +
+    ".quimbly-star:focus-visible{outline:2px solid var(--quimbly-primary,#6366f1);outline-offset:2px;border-radius:4px}" +
+    ".quimbly-thankyou{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px 24px;gap:12px;background:var(--quimbly-messages-bg,#fafafa)}" +
+    ".quimbly-thankyou-icon{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:#fff}" +
+    ".quimbly-thankyou h3{margin:0;font-size:18px;font-weight:600;color:#18181b}" +
+    ".quimbly-thankyou p{margin:0;font-size:14px;line-height:1.55;color:#52525b;max-width:260px}" +
+    ".quimbly-thankyou button{margin-top:8px;width:100%;max-width:240px;border:none;border-radius:8px;padding:11px 16px;font-size:14px;font-weight:500;color:#fff;cursor:pointer}" +
     ".quimbly-prechat{padding:16px;display:flex;flex-direction:column;gap:10px;flex:1;overflow-y:auto;background:var(--quimbly-messages-bg,#fafafa)}" +
     ".quimbly-prechat h3{margin:0;font-size:16px;font-weight:600;color:#18181b}" +
     ".quimbly-prechat p{margin:0;font-size:13px;line-height:1.5;color:#52525b}" +
@@ -306,10 +322,20 @@
       config.primary_color +
       '">' +
       renderHeaderAvatar() +
-      '<div><strong>' +
+      '<div class="quimbly-header-title"><strong>' +
       escapeHtml(config.business_name || "Chat") +
-      "</strong></div></div>"
+      '</strong></div>' +
+      '<button type="button" class="quimbly-header-minimize" aria-label="Minimize chat" title="Minimize">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">' +
+      "<line x1=\"5\" y1=\"12\" x2=\"19\" y2=\"12\" />" +
+      "</svg></button></div>"
     );
+  }
+
+  function minimizeChat() {
+    if (!isOpen) return;
+    isOpen = false;
+    panel.classList.remove("open");
   }
 
   function createChatBadge() {
@@ -534,81 +560,206 @@
     }
   }
 
+  function getFeedbackSettings() {
+    if (!config || !config.post_chat_feedback_enabled) return null;
+    if (!config.post_chat_resolution_enabled && !config.post_chat_rating_enabled) {
+      return null;
+    }
+    return {
+      resolution: !!config.post_chat_resolution_enabled,
+      rating: !!config.post_chat_rating_enabled,
+      resolutionPrompt:
+        config.post_chat_resolution_prompt || "Was your issue resolved?",
+      ratingPrompt:
+        config.post_chat_rating_prompt || "How would you rate this chat?",
+      thankYou:
+        config.post_chat_thank_you_message ||
+        "Glad we could help. Start a new chat anytime if you have more questions.",
+    };
+  }
+
   function startNewConversation() {
+    thankYouVisible = false;
     persistConversationId(null);
     userMessageCount = 0;
     removeResolutionPrompt();
     messagesEl.innerHTML = "";
+    if (inputAreaEl) {
+      inputAreaEl.style.display = "";
+    }
     addMessage("bot", config.welcome_message);
   }
 
-  function finalizeConversation(resolved, followUpMessage) {
+  function showThankYouScreen() {
+    thankYouVisible = true;
+    userMessageCount = 0;
+    removeResolutionPrompt();
+    messagesEl.innerHTML = "";
+
+    var settings = getFeedbackSettings();
+    var message =
+      (settings && settings.thankYou) ||
+      "Glad we could help. Start a new chat anytime if you have more questions.";
+
+    var wrap = document.createElement("div");
+    wrap.className = "quimbly-thankyou";
+    wrap.innerHTML =
+      '<div class="quimbly-thankyou-icon" aria-hidden="true">✓</div>' +
+      "<h3>Thank you!</h3>" +
+      "<p>" +
+      escapeHtml(message) +
+      "</p>" +
+      '<button type="button" class="quimbly-thankyou-new">Start a new chat</button>';
+
+    var icon = wrap.querySelector(".quimbly-thankyou-icon");
+    var newBtn = wrap.querySelector(".quimbly-thankyou-new");
+    var primary = (config && config.primary_color) || "#6366f1";
+    if (icon) icon.style.background = primary;
+    if (newBtn) newBtn.style.background = primary;
+
+    newBtn.addEventListener("click", function () {
+      startNewConversation();
+    });
+
+    messagesEl.appendChild(wrap);
+    if (inputAreaEl) {
+      inputAreaEl.style.display = "none";
+    }
+    scrollMessages();
+  }
+
+  function finalizeConversation(resolved, followUpMessage, rating) {
     if (!conversationId) return;
 
     var closingId = conversationId;
+    var payload = {
+      chatbotId: chatbotId,
+      visitorId: visitorId,
+      resolved: resolved,
+    };
+    if (rating) payload.rating = rating;
+
     fetch(appUrl + "/api/widget/conversations/" + closingId + "/close", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chatbotId: chatbotId,
-        visitorId: visitorId,
-        resolved: resolved,
-      }),
+      body: JSON.stringify(payload),
     }).finally(function () {
       persistConversationId(null);
       removeResolutionPrompt();
-      if (resolved === true) {
-        startNewConversation(
-          "Glad I could help! Feel free to start a new chat anytime."
-        );
+      if (resolved === true || (resolved === null && rating)) {
+        showThankYouScreen();
       } else if (followUpMessage) {
         addMessage("bot", followUpMessage);
       }
     });
   }
 
-  function showResolutionPrompt(closeAfterAnswer) {
-    if (resolutionEl || !conversationId || userMessageCount === 0) return;
+  function completeFeedback(resolved, rating, closeAfterAnswer) {
+    finalizeConversation(resolved, null, rating || null);
+    if (resolved === true || (resolved === null && rating)) {
+      if (closeAfterAnswer) {
+        isOpen = false;
+        panel.classList.remove("open");
+      }
+    }
+  }
 
-    pendingCloseOnResolve = !!closeAfterAnswer;
+  function showFeedbackPrompt(closeAfterAnswer) {
+    var settings = getFeedbackSettings();
+    if (!settings || resolutionEl || !conversationId || userMessageCount === 0) return;
+
+    var selectedRating = 0;
     resolutionEl = document.createElement("div");
     resolutionEl.className = "quimbly-resolution";
-    resolutionEl.innerHTML =
-      "<p>Was your issue resolved?</p>" +
-      '<div class="quimbly-resolution-btns">' +
-      '<button type="button" class="quimbly-res-yes" data-resolved="yes">Yes</button>' +
-      '<button type="button" data-resolved="no">Not yet</button>' +
-      "</div>";
+
+    var html = "";
+    if (settings.resolution) {
+      html +=
+        '<p class="quimbly-feedback-resolution-prompt">' +
+        escapeHtml(settings.resolutionPrompt) +
+        "</p>" +
+        '<div class="quimbly-resolution-btns">' +
+        '<button type="button" class="quimbly-res-yes" data-resolved="yes">Yes</button>' +
+        '<button type="button" data-resolved="no">Not yet</button>' +
+        "</div>";
+    }
+    if (settings.rating) {
+      html +=
+        '<p class="quimbly-feedback-rating-prompt">' +
+        escapeHtml(settings.ratingPrompt) +
+        "</p>" +
+        '<div class="quimbly-stars" role="radiogroup" aria-label="Rate this chat">';
+      for (var starIndex = 1; starIndex <= 5; starIndex++) {
+        html +=
+          '<button type="button" class="quimbly-star" data-star="' +
+          starIndex +
+          '" aria-label="' +
+          starIndex +
+          " star" +
+          (starIndex > 1 ? "s" : "") +
+          '">★</button>';
+      }
+      html += "</div>";
+    }
+    resolutionEl.innerHTML = html;
     messagesEl.appendChild(resolutionEl);
 
+    var primary = (config && config.primary_color) || "#6366f1";
     var yesBtn = resolutionEl.querySelector(".quimbly-res-yes");
-    if (yesBtn && config && config.primary_color) {
-      yesBtn.style.background = config.primary_color;
+    if (yesBtn) yesBtn.style.background = primary;
+
+    function paintStars(hoverValue) {
+      resolutionEl.querySelectorAll(".quimbly-star").forEach(function (btn) {
+        var star = parseInt(btn.getAttribute("data-star"), 10);
+        var active = hoverValue ? star <= hoverValue : star <= selectedRating;
+        btn.classList.toggle("quimbly-star-active", active);
+      });
     }
 
-    resolutionEl.querySelector('[data-resolved="yes"]').addEventListener("click", function () {
-      finalizeConversation(true, null);
-      pendingCloseOnResolve = false;
-      if (closeAfterAnswer) {
-        isOpen = false;
-        panel.classList.remove("open");
-      }
+    resolutionEl.querySelectorAll(".quimbly-star").forEach(function (btn) {
+      var star = parseInt(btn.getAttribute("data-star"), 10);
+      btn.addEventListener("mouseenter", function () {
+        paintStars(star);
+      });
+      btn.addEventListener("mouseleave", function () {
+        paintStars(0);
+      });
+      btn.addEventListener("click", function () {
+        selectedRating = star;
+        paintStars(0);
+        if (!settings.resolution) {
+          completeFeedback(null, selectedRating, closeAfterAnswer);
+        }
+      });
     });
 
-    resolutionEl.querySelector('[data-resolved="no"]').addEventListener("click", function () {
-      removeResolutionPrompt();
-      if (!closeAfterAnswer) {
-        addMessage("bot", "No problem — what else can I help with?");
-      }
-      pendingCloseOnResolve = false;
-      if (closeAfterAnswer) {
-        isOpen = false;
-        panel.classList.remove("open");
-      }
-      scrollMessages();
-    });
+    if (settings.resolution) {
+      resolutionEl
+        .querySelector('[data-resolved="yes"]')
+        .addEventListener("click", function () {
+          completeFeedback(true, selectedRating || null, closeAfterAnswer);
+        });
+
+      resolutionEl
+        .querySelector('[data-resolved="no"]')
+        .addEventListener("click", function () {
+          removeResolutionPrompt();
+          if (!closeAfterAnswer) {
+            addMessage("bot", "No problem — what else can I help with?");
+          }
+          if (closeAfterAnswer) {
+            isOpen = false;
+            panel.classList.remove("open");
+          }
+          scrollMessages();
+        });
+    }
 
     scrollMessages();
+  }
+
+  function showResolutionPrompt(closeAfterAnswer) {
+    showFeedbackPrompt(closeAfterAnswer);
   }
 
   function addMessage(role, text) {
@@ -731,6 +882,7 @@
         chatbotId: chatbotId,
         source: "pre_chat_gate",
         fields: values,
+        visitorId: visitorId,
         metadata: visitorContext || undefined,
       })
         .then(function (res) {
@@ -783,6 +935,7 @@
 
     var inputArea = document.createElement("div");
     inputArea.className = "quimbly-input-area";
+    inputAreaEl = inputArea;
     var input = document.createElement("input");
     input.className = "quimbly-input";
     input.type = "text";
@@ -835,8 +988,8 @@
             if (data.data.leadCaptureEnabled && data.data.isFallback) {
               showLeadForm = true;
               renderLeadForm();
-            } else {
-              showResolutionPrompt(false);
+            } else if (getFeedbackSettings()) {
+              showFeedbackPrompt(false);
             }
           } else {
             addMessage("bot", "Sorry, something went wrong. Please try again.");
@@ -901,6 +1054,7 @@
         phone: phone || undefined,
         message: message || undefined,
         conversationId: conversationId,
+        visitorId: visitorId,
         metadata: visitorContext || undefined,
       })
         .then(function (res) {
@@ -930,7 +1084,13 @@
   }
 
   function onBubbleClick() {
-    if (isOpen && chatInterfaceReady && userMessageCount > 0 && conversationId) {
+    if (
+      isOpen &&
+      chatInterfaceReady &&
+      userMessageCount > 0 &&
+      conversationId &&
+      !thankYouVisible
+    ) {
       if (resolutionEl) {
         finalizeConversation(null, null);
       } else {
@@ -965,6 +1125,13 @@
     panel = document.createElement("div");
     panel.className = "quimbly-panel";
     widget.appendChild(panel);
+
+    panel.addEventListener("click", function (e) {
+      if (e.target.closest(".quimbly-header-minimize")) {
+        e.preventDefault();
+        minimizeChat();
+      }
+    });
 
     bubble.addEventListener("click", onBubbleClick);
     applyWidgetTheme();

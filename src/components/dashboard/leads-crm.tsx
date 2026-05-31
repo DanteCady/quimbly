@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Lead } from "@/types/database";
 import { formatDateTime } from "@/lib/utils";
@@ -63,11 +63,18 @@ export function LeadsCrm({
   const [selectedId, setSelectedId] = useState<string | null>(
     leads[0]?.id ?? null
   );
-  const [localLeads, setLocalLeads] = useState(leads);
+  const [deletedIds, setDeletedIds] = useState<Set<string>>(() => new Set());
+  const [updates, setUpdates] = useState<Map<string, LeadCrmRow>>(
+    () => new Map()
+  );
 
-  useEffect(() => {
-    setLocalLeads(leads);
-  }, [leads]);
+  const localLeads = useMemo(
+    () =>
+      leads
+        .filter((lead) => !deletedIds.has(lead.id))
+        .map((lead) => updates.get(lead.id) ?? lead),
+    [leads, deletedIds, updates]
+  );
 
   const selectedLead = useMemo(
     () => localLeads.find((lead) => lead.id === selectedId) ?? null,
@@ -75,14 +82,12 @@ export function LeadsCrm({
   );
 
   function handleLeadDeleted(leadId: string) {
-    setLocalLeads((current) => current.filter((lead) => lead.id !== leadId));
+    setDeletedIds((current) => new Set(current).add(leadId));
     setSelectedId((current) => (current === leadId ? null : current));
   }
 
   function handleLeadUpdated(updated: LeadCrmRow) {
-    setLocalLeads((current) =>
-      current.map((lead) => (lead.id === updated.id ? updated : lead))
-    );
+    setUpdates((current) => new Map(current).set(updated.id, updated));
   }
 
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
@@ -193,6 +198,7 @@ export function LeadsCrm({
         </div>
 
         <LeadsSidecar
+          key={selectedLead?.id ?? "none"}
           lead={selectedLead}
           chatbotName={selectedLead?.chatbotName ?? "—"}
           onDeleted={

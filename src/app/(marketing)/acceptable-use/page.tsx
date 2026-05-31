@@ -11,7 +11,6 @@ export default function AcceptableUsePage() {
     <LegalPage
       title="Acceptable Use Policy"
       description="Guidelines for responsible use of the Quimbly platform and embedded chatbots."
-      path="/acceptable-use"
     >
       <p>
         This Acceptable Use Policy (&quot;AUP&quot;) describes prohibited uses of Quimbly. All

@@ -18,7 +18,7 @@ export function GrowthFeatureShell({
   const appearanceHref = `/dashboard/chatbots/${chatbotId}/builder?step=3`;
 
   return (
-    <div className="mx-auto max-w-xl space-y-6">
+    <div className="mx-auto w-full max-w-none space-y-6">
       <Button variant="ghost" size="sm" asChild>
         <Link href={appearanceHref}>
           <ArrowLeft className="mr-2 h-4 w-4" />

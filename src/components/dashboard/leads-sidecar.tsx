@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import Link from "next/link";
 import {
   Loader2,
@@ -41,11 +41,6 @@ export function LeadsSidecar({
     "draft_email" | "suggest_next_step" | null
   >(null);
   const [aiOutput, setAiOutput] = useState("");
-
-  useEffect(() => {
-    setAiOutput("");
-    setActiveAction(null);
-  }, [lead?.id]);
 
   function runAction(action: "draft_email" | "suggest_next_step") {
     if (!lead) return;

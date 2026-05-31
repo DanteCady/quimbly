@@ -107,7 +107,8 @@ export async function closeConversationSession(
   conversationId: string,
   chatbotId: string,
   visitorId: string,
-  resolved: boolean | null
+  resolved: boolean | null,
+  rating?: number | null
 ): Promise<void> {
   const supabase = createServiceClient();
 
@@ -131,6 +132,7 @@ export async function closeConversationSession(
     .update({
       status: "closed",
       resolved,
+      rating: rating ?? null,
       closed_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     })

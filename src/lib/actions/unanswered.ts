@@ -20,6 +20,9 @@ export async function convertToFaq(
     .single();
 
   if (!question) throw new Error("Question not found");
+  if (question.chatbot_id !== chatbotId) {
+    throw new Error("Question does not belong to this chatbot");
+  }
 
   const { data: faq } = await supabase
     .from("chatbot_faq_items")

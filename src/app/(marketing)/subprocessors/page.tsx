@@ -39,7 +39,6 @@ export default function SubprocessorsPage() {
     <LegalPage
       title="Subprocessors"
       description="Third-party service providers that process data on behalf of Quimbly."
-      path="/subprocessors"
     >
       <p>
         Quimbly uses the following subprocessors to provide our platform. Each subprocessors

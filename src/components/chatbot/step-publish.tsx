@@ -65,7 +65,8 @@ export function StepPublish({ chatbot, chatbotId }: StepPublishProps) {
 
   return (
     <>
-      <div className="mx-auto max-w-2xl space-y-6">
+      <div className="grid gap-8 lg:grid-cols-2 lg:items-start">
+        <div className="space-y-6">
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between">
@@ -78,10 +79,11 @@ export function StepPublish({ chatbot, chatbotId }: StepPublishProps) {
               </Badge>
             </div>
           </CardHeader>
-          <CardContent>
-            <div className="rounded-xl border bg-muted/30 p-4">
-              <ChatPreview chatbot={chatbot} />
-            </div>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              When you publish, visitors can chat with your bot using the embed
+              code on your site.
+            </p>
           </CardContent>
         </Card>
 
@@ -112,6 +114,14 @@ export function StepPublish({ chatbot, chatbotId }: StepPublishProps) {
           <Button variant="secondary" asChild className="flex-1">
             <Link href={`/dashboard/chatbots/${chatbotId}`}>View overview</Link>
           </Button>
+        </div>
+        </div>
+
+        <div className="lg:sticky lg:top-6">
+          <div className="rounded-xl border bg-muted/30 p-4">
+            <p className="mb-4 text-sm font-medium text-muted-foreground">Preview</p>
+            <ChatPreview chatbot={chatbot} />
+          </div>
         </div>
       </div>
 
