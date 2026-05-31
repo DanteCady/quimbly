@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { shouldRedirectToOnboarding } from "@/lib/onboarding/access";
 import { getProfile } from "@/lib/supabase/server";
 import { planContextFromProfile, resolvePlan } from "@/lib/plans";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
@@ -12,8 +13,8 @@ export default async function DashboardShellLayout({
   const profile = await getProfile();
   if (!profile) redirect("/login");
 
-  if (!profile.onboarding_completed) {
-    redirect("/dashboard/onboarding");
+  if (shouldRedirectToOnboarding(profile)) {
+    redirect("/onboarding");
   }
 
   const plan = resolvePlan(planContextFromProfile(profile));

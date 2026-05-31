@@ -25,7 +25,8 @@ export async function createCheckoutSession(
   userId: string,
   email: string,
   planId: PlanId,
-  customerId?: string | null
+  customerId?: string | null,
+  urls?: { successUrl: string; cancelUrl: string }
 ) {
   if (!isPaidPlan(planId)) {
     throw new Error("Free plan does not require checkout");
@@ -44,8 +45,8 @@ export async function createCheckoutSession(
     mode: "subscription",
     payment_method_types: ["card"],
     line_items: [{ price: getPriceId(planId), quantity: 1 }],
-    success_url: `${getAppUrl()}/dashboard/billing?success=true`,
-    cancel_url: `${getAppUrl()}/pricing?canceled=true`,
+    success_url: urls?.successUrl ?? `${getAppUrl()}/dashboard/billing?success=true`,
+    cancel_url: urls?.cancelUrl ?? `${getAppUrl()}/pricing?canceled=true`,
     metadata: { userId, planId },
   });
 

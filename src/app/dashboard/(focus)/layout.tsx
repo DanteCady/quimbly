@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { shouldRedirectToOnboarding } from "@/lib/onboarding/access";
 import { getProfile } from "@/lib/supabase/server";
 import { DashboardFocusShell } from "@/components/dashboard/dashboard-focus-shell";
 
@@ -10,8 +11,8 @@ export default async function DashboardFocusLayout({
   const profile = await getProfile();
   if (!profile) redirect("/login");
 
-  if (!profile.onboarding_completed) {
-    redirect("/dashboard/onboarding");
+  if (shouldRedirectToOnboarding(profile)) {
+    redirect("/onboarding");
   }
 
   return (

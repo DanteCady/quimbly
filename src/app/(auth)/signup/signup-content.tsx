@@ -13,7 +13,10 @@ interface SignupContentProps {
 export default function SignupContent({ googleEnabled }: SignupContentProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectTo = searchParams.get("redirect") ?? "/dashboard";
+  const plan = searchParams.get("plan");
+  const redirectTo =
+    searchParams.get("redirect") ??
+    (plan ? `/onboarding?plan=${encodeURIComponent(plan)}` : "/onboarding");
   const loginHref = redirectTo
     ? `/login?redirect=${encodeURIComponent(redirectTo)}`
     : "/login";
@@ -47,7 +50,7 @@ export default function SignupContent({ googleEnabled }: SignupContentProps) {
   return (
     <AuthForm
       title="Create your account"
-      description="Start building AI chatbots in minutes"
+      description="Start your launch — we'll personalize everything in the next few steps"
       fields={[
         {
           name: "fullName",

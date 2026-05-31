@@ -17,18 +17,20 @@ interface SetupChecklistProps {
   items: ChecklistItem[];
   title?: string;
   tourId?: string;
+  className?: string;
 }
 
 export function SetupChecklist({
   items,
   title = "Getting started",
   tourId,
+  className,
 }: SetupChecklistProps) {
   const completed = items.filter((i) => i.completed).length;
   const progress = items.length ? (completed / items.length) * 100 : 0;
 
   return (
-    <Card data-tour={tourId}>
+    <Card data-tour={tourId} className={cn("h-full", className)}>
       <CardHeader>
         <div className="flex items-center justify-between">
           <CardTitle className="text-base">{title}</CardTitle>

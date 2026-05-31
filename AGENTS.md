@@ -24,6 +24,7 @@ src/
   components/
     marketing/         # Landing sections, motion, brand
     dashboard/         # Shell, stats, empty states
+    onboarding/        # Signup funnel, paywall, activation wizard — onboarding agent
     chatbot/           # Builder steps, preview
     ui/                # shadcn primitives
   lib/                 # auth, plans, marketing-copy, supabase clients
@@ -68,6 +69,14 @@ Invoke via subagent (e.g. `/ui-ux`, `/dashboard-ux`) or `@.cursor/agents/<name>.
 - **Does not own**: Auth page visual polish (dashboard-ux), chatbot/widget logic.
 - **Use when**: Auth migration, plugin setup, session/middleware, admin/org/API-key billing integration.
 
+### 4. SaaS Onboarding (`onboarding`)
+
+- **File**: [`.cursor/agents/onboarding.md`](.cursor/agents/onboarding.md)
+- **Rule**: [`.cursor/rules/quimbly-onboarding.mdc`](.cursor/rules/quimbly-onboarding.mdc) → `(auth)/signup`, `dashboard/onboarding`, `src/components/onboarding/**`
+- **Mission**: Emotionally engaging signup/activation funnel with a **paywall before full access**—engagement steps, plan picker, Stripe checkout handoff, activation gates.
+- **Does not own**: Better Auth wiring (auth-integration), marketing landing (ui-ux), post-activation dashboard shell (dashboard-ux), Stripe webhook implementation.
+- **Use when**: Signup funnel redesign, paywall placement, multi-step onboarding wizard, subscription-required gates, activation copy and progress UX.
+
 ## Orchestration
 
 | Task type | Agent |
@@ -75,9 +84,11 @@ Invoke via subagent (e.g. `/ui-ux`, `/dashboard-ux`) or `@.cursor/agents/<name>.
 | Landing page, marketing motion, brand color | **ui-ux** |
 | Dashboard, builder, billing UI | **dashboard-ux** |
 | Auth migration, Better Auth plugins, sessions | **auth-integration** |
+| Signup funnel, paywall, activation onboarding | **onboarding** |
 | API, webhooks, database (non-auth) | Main agent / backend |
 | Both marketing + dashboard brand pass | **ui-ux** first (tokens), then **dashboard-ux** (apply in shell) |
 | Auth backend + login UI | **auth-integration** first, then **dashboard-ux** for `(auth)/` polish |
+| Paywall + checkout + auth gates | **onboarding** (UX/funnel) + **auth-integration** (Stripe/session) |
 
 When agents overlap (e.g. sidebar logo), **ui-ux** defines `BrandLogo` and tokens; **dashboard-ux** consumes them in `sidebar.tsx`.
 

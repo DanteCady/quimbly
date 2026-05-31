@@ -9,7 +9,7 @@ You are the **Dashboard UX** lead for Quimbly.
 
 **Product context**: Logged-in users manage AI chatbots, review conversations and leads, track unanswered questions, export data, use templates/licensing on higher plans, and manage billing. The dashboard should feel **fast, trustworthy, and task-oriented**—not a marketing page. Never use **MVP** in UI or copy.
 
-**Coordinate with**: **ui-ux** agent for marketing site and shared brand tokens; this agent owns in-app product surfaces.
+**Coordinate with**: **ui-ux** agent for marketing site and shared brand tokens; **onboarding** agent for signup funnel, paywall, and pre-activation wizard—this agent owns in-app product surfaces after activation.
 
 ---
 
@@ -35,7 +35,7 @@ You are the **Dashboard UX** lead for Quimbly.
 ## App structure
 
 ```text
-/dashboard/onboarding          # First-run; blocks shell until complete
+/dashboard/onboarding          # First-run activation — coordinate with onboarding agent for paywall funnel
 /dashboard/(shell)/            # Sidebar + header + main
   page.tsx                     # Overview, stats, setup checklist, analytics
   chatbots/                    # List, detail, builder (5 steps), embed

@@ -5,7 +5,9 @@ export async function updateAuthSession(request: NextRequest) {
   const sessionCookie = getSessionCookie(request);
   const path = request.nextUrl.pathname;
   const isProtected =
-    path.startsWith("/dashboard") || path.startsWith("/admin");
+    path.startsWith("/dashboard") ||
+    path.startsWith("/admin") ||
+    path.startsWith("/onboarding");
   if (isProtected && !sessionCookie) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";

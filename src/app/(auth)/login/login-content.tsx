@@ -13,7 +13,7 @@ interface LoginContentProps {
 export default function LoginContent({ googleEnabled }: LoginContentProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectTo = searchParams.get("redirect") ?? "/dashboard";
+  const redirectTo = searchParams.get("redirect") ?? "/onboarding";
   const callbackError = searchParams.get("error");
 
   async function handleLogin(values: Record<string, string>) {

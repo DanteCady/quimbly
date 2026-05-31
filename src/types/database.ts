@@ -43,6 +43,7 @@ export interface Profile {
   stripe_customer_id: string | null;
   onboarding_completed: boolean;
   platform_tour_completed: boolean;
+  onboarding_state: Record<string, unknown>;
   created_at: string;
   updated_at: string;
 }

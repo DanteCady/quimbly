@@ -1,0 +1,16 @@
+---
+description: Quimbly SaaS onboarding—engagement funnel, paywall, activation gates
+globs: src/app/(auth)/signup/**/*,src/app/onboarding/**/*,src/app/dashboard/onboarding/**/*,src/components/onboarding/**/*,src/lib/onboarding/**/*
+alwaysApply: false
+---
+
+# Quimbly onboarding
+
+- **Goal**: Emotional engagement during signup + **paywall before full product access**
+- Funnel: minimal account → engagement steps → value preview → plan picker → Stripe Checkout → activation → dashboard
+- Do not grant full shell/builder until paid subscription is active (except demo/admin bypass)
+- Reuse plan data from `src/lib/plans.ts`; do not duplicate pricing/features
+- One primary CTA per step; persist progress server-side; ~300 lines/file max
+- Checkout via server action or `/api/stripe/checkout`—never secret keys on client
+- Mirror user company/goal in copy; Framer Motion for step transitions only
+- Never use "MVP" in UI; product name is **Quimbly**

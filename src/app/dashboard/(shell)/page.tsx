@@ -4,20 +4,12 @@ import { createClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/supabase/server";
 import { planContextFromProfile, resolvePlan } from "@/lib/plans";
 import { getMonthlyMessageUsage } from "@/services/usage";
-import { formatDateTime, formatNumber } from "@/lib/utils";
-import { relationName } from "@/lib/supabase/helpers";
+import { formatNumber } from "@/lib/utils";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { SetupChecklist } from "@/components/dashboard/setup-checklist";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { AnalyticsOverview } from "@/components/dashboard/analytics-overview";
+import { RecentConversationsCard } from "@/components/dashboard/recent-conversations-card";
 
 export default async function DashboardPage() {
   const profile = await getProfile();
@@ -158,41 +150,14 @@ export default async function DashboardPage() {
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid gap-6 lg:grid-cols-3 lg:items-stretch">
         <div className="lg:col-span-2">
-          <Card>
-            <CardHeader>
-              <CardTitle>Recent conversations</CardTitle>
-              <CardDescription>Latest activity across your chatbots</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {(conversationsRes.data ?? []).length === 0 ? (
-                <p className="py-8 text-center text-sm text-muted-foreground">
-                  No conversations yet. Publish a chatbot to start receiving messages.
-                </p>
-              ) : (
-                <div className="space-y-3">
-                  {(conversationsRes.data ?? []).map((conv) => (
-                      <Link
-                        key={conv.id}
-                        href={`/dashboard/conversations/${conv.id}`}
-                        className="flex items-center justify-between rounded-lg border p-3 transition-colors hover:bg-muted/50"
-                      >
-                        <div>
-                          <p className="text-sm font-medium">
-                            {relationName(conv.chatbots) ?? "Chatbot"}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {formatDateTime(conv.updated_at)}
-                          </p>
-                        </div>
-                        <Badge variant="secondary">View</Badge>
-                      </Link>
-                    ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+          <RecentConversationsCard
+            conversations={conversationsRes.data ?? []}
+            chatbotCount={chatbots.length}
+            liveBotCount={liveBots}
+            firstChatbotId={chatbots[0]?.id}
+          />
         </div>
 
         <SetupChecklist items={checklistItems} tourId="setup-checklist" />
