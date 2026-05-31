@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { getAuthUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
 export async function convertToFaq(
@@ -8,10 +9,10 @@ export async function convertToFaq(
   chatbotId: string,
   answer: string
 ) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getAuthUser();
   if (!user) throw new Error("Unauthorized");
 
+  const supabase = await createClient();
   const { data: question } = await supabase
     .from("unanswered_questions")
     .select("*")
@@ -45,10 +46,10 @@ export async function convertToFaq(
 }
 
 export async function dismissQuestion(questionId: string) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getAuthUser();
   if (!user) throw new Error("Unauthorized");
 
+  const supabase = await createClient();
   await supabase
     .from("unanswered_questions")
     .update({ resolved: true })

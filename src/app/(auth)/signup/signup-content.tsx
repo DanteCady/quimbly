@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { AuthForm } from "@/components/auth/auth-form";
-import { createClient } from "@/lib/supabase/client";
+import { authClient } from "@/lib/auth-client";
 import { signupSchema } from "@/lib/validations";
 
 export default function SignupContent() {
@@ -24,17 +24,15 @@ export default function SignupContent() {
       throw new Error("Please check your details and try again.");
     }
 
-    const supabase = createClient();
-    const { error } = await supabase.auth.signUp({
+    const { error } = await authClient.signUp.email({
       email: parsed.data.email,
       password: parsed.data.password,
-      options: {
-        data: { full_name: parsed.data.fullName },
-      },
+      name: parsed.data.fullName,
+      callbackURL: redirectTo,
     });
 
     if (error) {
-      throw new Error(error.message);
+      throw new Error(error.message ?? "Sign up failed.");
     }
 
     router.push(redirectTo);

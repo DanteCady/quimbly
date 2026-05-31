@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { AuthForm } from "@/components/auth/auth-form";
-import { createClient } from "@/lib/supabase/client";
+import { authClient } from "@/lib/auth-client";
 import { loginSchema } from "@/lib/validations";
 
 export default function LoginPage() {
@@ -17,14 +17,14 @@ export default function LoginPage() {
       throw new Error("Please enter a valid email and password.");
     }
 
-    const supabase = createClient();
-    const { error } = await supabase.auth.signInWithPassword({
+    const { error } = await authClient.signIn.email({
       email: parsed.data.email,
       password: parsed.data.password,
+      callbackURL: redirectTo,
     });
 
     if (error) {
-      throw new Error(error.message);
+      throw new Error(error.message ?? "Sign in failed.");
     }
 
     router.push(redirectTo);

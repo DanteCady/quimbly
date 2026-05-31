@@ -26,7 +26,8 @@ src/
     dashboard/         # Shell, stats, empty states
     chatbot/           # Builder steps, preview
     ui/                # shadcn primitives
-  lib/                 # plans, marketing-copy, supabase clients
+  lib/                 # auth, plans, marketing-copy, supabase clients
+    auth/              # Better Auth — auth-integration agent
   services/            # OpenAI, Stripe, usage
 public/
   quimbly-logo.png     # Brand mark (transparent)
@@ -35,6 +36,7 @@ supabase/migrations/   # Schema + RLS
 .cursor/
   agents/              # Subagent definitions
   rules/               # Scoped Cursor rules
+  skills/              # Agent skills (e.g. better-auth-integration)
 ```
 
 ## Specialized agents
@@ -57,14 +59,25 @@ Invoke via subagent (e.g. `/ui-ux`, `/dashboard-ux`) or `@.cursor/agents/<name>.
 - **Does not own**: API routes, services, RLS, OpenAI/Stripe implementation.
 - **Use when**: Builder UX, dashboard home, table layouts, plan-gated nav, in-app empty states.
 
+### 3. Auth Integration (`auth-integration`)
+
+- **File**: [`.cursor/agents/auth-integration.md`](.cursor/agents/auth-integration.md)
+- **Rule**: [`.cursor/rules/quimbly-auth.mdc`](.cursor/rules/quimbly-auth.mdc) → `src/lib/auth/**`, auth API routes, middleware, `(auth)/`
+- **Skill**: [`.cursor/skills/better-auth-integration/SKILL.md`](.cursor/skills/better-auth-integration/SKILL.md)
+- **Mission**: Migrate Supabase Auth → Better Auth; install Email OTP, Magic Link, 2FA, Passkey, Admin, Organization, API Key, Google OAuth, Last Login Method, Multi Session, Stripe plugin.
+- **Does not own**: Auth page visual polish (dashboard-ux), chatbot/widget logic.
+- **Use when**: Auth migration, plugin setup, session/middleware, admin/org/API-key billing integration.
+
 ## Orchestration
 
 | Task type | Agent |
 | --- | --- |
 | Landing page, marketing motion, brand color | **ui-ux** |
 | Dashboard, builder, billing UI | **dashboard-ux** |
-| API, webhooks, database | Main agent / backend (no dedicated subagent yet) |
+| Auth migration, Better Auth plugins, sessions | **auth-integration** |
+| API, webhooks, database (non-auth) | Main agent / backend |
 | Both marketing + dashboard brand pass | **ui-ux** first (tokens), then **dashboard-ux** (apply in shell) |
+| Auth backend + login UI | **auth-integration** first, then **dashboard-ux** for `(auth)/` polish |
 
 When agents overlap (e.g. sidebar logo), **ui-ux** defines `BrandLogo` and tokens; **dashboard-ux** consumes them in `sidebar.tsx`.
 

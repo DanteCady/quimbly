@@ -1,0 +1,40 @@
+---
+description: Better Auth integration standards for Quimbly — plugins, migration, sessions, and security
+globs: src/lib/auth/**,src/lib/auth-client.ts,src/app/api/auth/**,src/middleware.ts,src/lib/api-utils.ts,src/lib/admin.ts,src/app/(auth)/**,src/components/auth/**,supabase/migrations/*auth*
+alwaysApply: false
+---
+
+# Quimbly auth (Better Auth)
+
+- **Stack**: Better Auth on Postgres (`SUPABASE_DB_URL` / `DATABASE_URL`); migrate off Supabase Auth
+- **Route handler**: `src/app/api/auth/[...all]/route.ts` — single catch-all
+- **Server config**: `src/lib/auth/auth.ts` — **all plugins registered here**
+- **Client**: `src/lib/auth-client.ts` — mirror every server plugin with its client plugin
+
+## Required plugins
+
+`emailOTP`, `magicLink`, `twoFactor`, `passkey`, `admin`, `organization`, `apiKey`, `lastLoginMethod`, `multiSession`, `stripe` (`@better-auth/stripe`), plus `socialProviders.google`
+
+Google = core OAuth (`socialProviders.google`), **not** `@better-auth/sso` unless enterprise SAML/OIDC is explicitly required.
+
+## Quimbly mapping
+
+- **Admin plugin** → Quimbly platform owner; bootstrap from `ADMIN_EMAILS`
+- **Organization plugin** → Agency client workspaces (Creator/Agency plans)
+- **API Key plugin** → Programmatic access to Quimbly APIs
+- **Stripe plugin** → Use existing `STRIPE_PRICE_*` from `src/lib/plans.ts`
+
+## Conventions
+
+- Email via `src/lib/auth/email.ts` + `RESEND_API_KEY` (magic link, OTP, 2FA, invites)
+- Preserve `profiles.id` UUIDs when migrating users
+- Server-only: `BETTER_AUTH_SECRET`, Stripe secret, DB URL
+- Session checks: `auth.api.getSession({ headers })` in server code; replace `supabase.auth.getUser()`
+- ~300 lines/file max — split config, email, hooks, stripe bridge
+
+## Do not
+
+- Commit `.env.local` or auth secrets
+- Leave Supabase Auth and Better Auth active together after migration
+- Add client-side API keys or auth secrets
+- Use "MVP" in UI or comments
