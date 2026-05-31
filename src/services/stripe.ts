@@ -56,7 +56,7 @@ export async function createCheckoutSession(
 export async function createBillingPortalSession(customerId: string) {
   const session = await getStripe().billingPortal.sessions.create({
     customer: customerId,
-    return_url: `${getAppUrl()}/dashboard/settings`,
+    return_url: `${getAppUrl()}/dashboard/billing`,
   });
   return session.url;
 }

@@ -43,6 +43,7 @@ export function AgencyOverview({ rollup }: AgencyOverviewProps) {
           value={rollup.leadsMtd}
           description={`${rollup.conversationsMtd} conversations`}
           icon={Users}
+          href="/dashboard/leads"
         />
       </div>
 

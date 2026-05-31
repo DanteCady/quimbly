@@ -112,8 +112,13 @@ export default async function ClientDetailPage({
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
-          <CardHeader>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0">
             <CardTitle className="text-base">Recent leads</CardTitle>
+            <Button variant="outline" size="sm" asChild>
+              <Link href={`/dashboard/leads?client=${workspace.id}`}>
+                View all
+              </Link>
+            </Button>
           </CardHeader>
           <CardContent>
             {workspace.recentLeads.length === 0 ? (
@@ -122,7 +127,12 @@ export default async function ClientDetailPage({
               <ul className="space-y-3">
                 {workspace.recentLeads.map((lead) => (
                   <li key={lead.id} className="text-sm">
-                    <p className="font-medium">{lead.name}</p>
+                    <Link
+                      href={`/dashboard/leads?client=${workspace.id}`}
+                      className="font-medium hover:text-primary hover:underline"
+                    >
+                      {lead.name}
+                    </Link>
                     <p className="text-muted-foreground">{lead.email}</p>
                     <p className="text-xs text-muted-foreground">
                       {formatDate(lead.created_at)}

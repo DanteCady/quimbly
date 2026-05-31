@@ -158,6 +158,8 @@ export interface Lead {
   phone: string | null;
   message: string | null;
   source: string;
+  status: string;
+  notes: string | null;
   metadata: Record<string, unknown>;
   created_at: string;
 }

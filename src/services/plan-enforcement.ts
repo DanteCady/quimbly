@@ -31,6 +31,12 @@ export function enforceLeadCaptureAccess(context: PlanContext): void {
   }
 }
 
+export function enforceAdvancedLeadToolsAccess(context: PlanContext): void {
+  if (!resolvePlan(context).advancedLeadTools) {
+    throw new PlanLimitError("Advanced lead tools require an Agency plan.");
+  }
+}
+
 export function enforceVisualBuilderAccess(context: PlanContext): void {
   if (!resolvePlan(context).visualBuilder) {
     throw new PlanLimitError(

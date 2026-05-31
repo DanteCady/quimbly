@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import {
+  Building2,
   Loader2,
   Mail,
   MessageSquare,
@@ -12,6 +13,8 @@ import {
 import { formatDateTime } from "@/lib/utils";
 import type { LeadCrmRow } from "@/components/dashboard/leads-crm";
 import { LeadActionsMenu } from "@/components/dashboard/lead-actions-menu";
+import { LeadAgencyPanel } from "@/components/dashboard/lead-agency-panel";
+import { LeadStatusBadge } from "@/components/dashboard/lead-status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -20,9 +23,12 @@ import { toast } from "sonner";
 interface LeadsSidecarProps {
   lead: LeadCrmRow | null;
   chatbotName: string;
+  advancedLeadTools?: boolean;
   onDeleted?: () => void;
   onUpdated?: (lead: LeadCrmRow) => void;
 }
+
+type LeadAiAction = "draft_email" | "suggest_next_step" | "client_handoff";
 
 function sourceLabel(source: string) {
   if (source === "pre_chat_gate") return "Pre-chat gate";
@@ -33,16 +39,15 @@ function sourceLabel(source: string) {
 export function LeadsSidecar({
   lead,
   chatbotName,
+  advancedLeadTools = false,
   onDeleted,
   onUpdated,
 }: LeadsSidecarProps) {
   const [pending, startTransition] = useTransition();
-  const [activeAction, setActiveAction] = useState<
-    "draft_email" | "suggest_next_step" | null
-  >(null);
+  const [activeAction, setActiveAction] = useState<LeadAiAction | null>(null);
   const [aiOutput, setAiOutput] = useState("");
 
-  function runAction(action: "draft_email" | "suggest_next_step") {
+  function runAction(action: LeadAiAction) {
     if (!lead) return;
 
     setActiveAction(action);
@@ -67,7 +72,9 @@ export function LeadsSidecar({
         toast.success(
           action === "draft_email"
             ? "Follow-up email drafted"
-            : "Next step suggested"
+            : action === "client_handoff"
+              ? "Client handoff drafted"
+              : "Next step suggested"
         );
       } catch (error) {
         toast.error(
@@ -84,7 +91,9 @@ export function LeadsSidecar({
           <Sparkles className="mb-3 h-8 w-8 text-muted-foreground" />
           <p className="text-sm font-medium">Select a lead</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Choose a row to view details and run AI actions.
+            Choose a row to view details
+            {advancedLeadTools ? ", update pipeline status," : ""} and run AI
+            actions.
           </p>
         </div>
       </aside>
@@ -125,6 +134,13 @@ export function LeadsSidecar({
         <div className="mt-3 flex flex-wrap gap-2">
           <Badge variant="secondary">{chatbotName}</Badge>
           <Badge variant="outline">{sourceLabel(lead.source)}</Badge>
+          {advancedLeadTools ? <LeadStatusBadge status={lead.status} /> : null}
+          {advancedLeadTools && lead.clientName ? (
+            <Badge variant="outline">
+              <Building2 className="mr-1 h-3 w-3" />
+              {lead.clientName}
+            </Badge>
+          ) : null}
         </div>
       </div>
 
@@ -154,6 +170,10 @@ export function LeadsSidecar({
           </Button>
         ) : null}
       </div>
+
+      {advancedLeadTools ? (
+        <LeadAgencyPanel lead={lead} onUpdated={onUpdated} />
+      ) : null}
 
       <div className="flex flex-1 flex-col p-5">
         <p className="mb-3 flex items-center gap-2 text-sm font-medium">
@@ -189,6 +209,22 @@ export function LeadsSidecar({
             )}
             Suggest next step
           </Button>
+          {advancedLeadTools ? (
+            <Button
+              type="button"
+              variant="secondary"
+              className="w-full justify-start"
+              disabled={pending}
+              onClick={() => runAction("client_handoff")}
+            >
+              {pending && activeAction === "client_handoff" ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Building2 className="mr-2 h-4 w-4" />
+              )}
+              Draft client handoff
+            </Button>
+          ) : null}
           <Button type="button" variant="outline" className="w-full justify-start" asChild>
             <a href={`mailto:${lead.email}?subject=${mailtoSubject}&body=${mailtoBody}`}>
               <Mail className="mr-2 h-4 w-4" />
@@ -200,7 +236,11 @@ export function LeadsSidecar({
         {aiOutput ? (
           <div className="mt-4 flex flex-1 flex-col">
             <p className="mb-2 text-xs font-medium text-muted-foreground">
-              {activeAction === "draft_email" ? "Email draft" : "Suggested next step"}
+              {activeAction === "draft_email"
+                ? "Email draft"
+                : activeAction === "client_handoff"
+                  ? "Client handoff"
+                  : "Suggested next step"}
             </p>
             <Textarea
               readOnly

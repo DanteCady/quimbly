@@ -31,6 +31,7 @@ export const PLAN_HIGHLIGHTS: Record<PlanId, string[]> = {
     "50 chatbots across clients",
     "100,000 messages/mo",
     "Multi-client workspaces",
+    "Advanced lead CRM & pipeline",
     "White-label-ready widgets",
   ],
 };
@@ -164,6 +165,17 @@ export const PLAN_COMPARISON: ComparisonFeature[] = [
       starter: false,
       pro: true,
       creator: true,
+      agency: true,
+    },
+  },
+  {
+    label: "Advanced lead CRM & pipeline",
+    category: "Growth",
+    values: {
+      free: false,
+      starter: false,
+      pro: false,
+      creator: false,
       agency: true,
     },
   },

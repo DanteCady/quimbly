@@ -6,6 +6,8 @@ import { PLAN_COMPARISON, type ComparisonCell } from "@/lib/plan-comparison";
 import { cn } from "@/lib/utils";
 import { Reveal } from "@/components/marketing/ui/motion-reveal";
 
+import type { PlanId } from "@/types/database";
+
 function ComparisonCellContent({
   value,
   subscript,
@@ -39,24 +41,51 @@ function ComparisonCellContent({
   );
 }
 
-export function PricingComparisonTable() {
+export function PricingComparisonTable({
+  embedded = false,
+  currentPlanId,
+}: {
+  embedded?: boolean;
+  currentPlanId?: PlanId;
+} = {}) {
   const categories = [...new Set(PLAN_COMPARISON.map((row) => row.category))];
 
-  return (
-    <section id="compare" className="scroll-mt-24 border-b border-border section-py">
-      <div className="mx-auto max-w-6xl px-5 md:px-8">
-        <Reveal>
-          <h2 className="section-heading">
-            Compare plans{" "}
-            <span className="gradient-text">side by side.</span>
-          </h2>
-          <p className="body-lg mt-3 max-w-2xl">
-            Every feature across Free, Starter, Pro, Creator, and Agency—so you can pick
-            the right fit before you sign up.
-          </p>
-        </Reveal>
+  const Wrapper = embedded ? "div" : "section";
+  const wrapperProps = embedded
+    ? { className: "space-y-6" }
+    : {
+        id: "compare" as const,
+        className: "scroll-mt-24 border-b border-border section-py",
+      };
 
-        <Reveal delay={0.08} className="mt-10">
+  return (
+    <Wrapper {...wrapperProps}>
+      <div className={embedded ? undefined : "mx-auto max-w-6xl px-5 md:px-8"}>
+        {!embedded && (
+          <Reveal>
+            <h2 className="section-heading">
+              Compare plans{" "}
+              <span className="gradient-text">side by side.</span>
+            </h2>
+            <p className="body-lg mt-3 max-w-2xl">
+              Every feature across Free, Starter, Pro, Creator, and Agency—so you can pick
+              the right fit before you sign up.
+            </p>
+          </Reveal>
+        )}
+
+        {embedded && (
+          <div>
+            <h3 className="font-display text-xl font-semibold tracking-tight md:text-2xl">
+              Compare all features
+            </h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Full breakdown of limits and capabilities across every plan.
+            </p>
+          </div>
+        )}
+
+        <Reveal delay={embedded ? 0 : 0.08} className={embedded ? "mt-6" : "mt-10"}>
           <div className="overflow-x-auto rounded-2xl border border-q-purple/10 bg-card shadow-sm">
             <table className="w-full min-w-[720px] border-collapse text-left">
               <thead>
@@ -70,15 +99,21 @@ export function PricingComparisonTable() {
                   {PLAN_ORDER.map((planId) => {
                     const plan = PLANS[planId];
                     const featured = planId === "pro";
+                    const isCurrent = currentPlanId === planId;
                     return (
                       <th
                         key={planId}
                         scope="col"
                         className={cn(
                           "min-w-[108px] px-3 py-4 text-center",
-                          featured && "bg-q-purple/[0.04]"
+                          (featured || isCurrent) && "bg-q-purple/[0.04]"
                         )}
                       >
+                        {isCurrent && (
+                          <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-emerald-600">
+                            Your plan
+                          </span>
+                        )}
                         <span className="block text-[10px] font-semibold uppercase tracking-wider text-q-purple">
                           {plan.audience}
                         </span>
@@ -119,12 +154,13 @@ export function PricingComparisonTable() {
                       </th>
                       {PLAN_ORDER.map((planId) => {
                         const featured = planId === "pro";
+                        const isCurrent = currentPlanId === planId;
                         return (
                           <td
                             key={planId}
                             className={cn(
                               "px-3 py-3 text-center align-middle",
-                              featured && "bg-q-purple/[0.04]"
+                              (featured || isCurrent) && "bg-q-purple/[0.04]"
                             )}
                           >
                             <ComparisonCellContent
@@ -142,6 +178,6 @@ export function PricingComparisonTable() {
           </div>
         </Reveal>
       </div>
-    </section>
+    </Wrapper>
   );
 }

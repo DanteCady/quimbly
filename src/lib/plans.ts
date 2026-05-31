@@ -46,6 +46,7 @@ export interface PlanConfig {
   chatbots: number;
   messagesPerMonth: number;
   leadCapture: boolean;
+  advancedLeadTools: boolean;
   conversationHistory: boolean;
   visitorTracking: boolean;
   templates: boolean;
@@ -72,6 +73,7 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     chatbots: 1,
     messagesPerMonth: 100,
     leadCapture: false,
+    advancedLeadTools: false,
     conversationHistory: false,
     visitorTracking: false,
     templates: false,
@@ -103,6 +105,7 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     chatbots: 1,
     messagesPerMonth: 1000,
     leadCapture: false,
+    advancedLeadTools: false,
     conversationHistory: false,
     visitorTracking: false,
     templates: false,
@@ -134,6 +137,7 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     chatbots: 1,
     messagesPerMonth: 5000,
     leadCapture: true,
+    advancedLeadTools: false,
     conversationHistory: true,
     visitorTracking: true,
     templates: false,
@@ -169,6 +173,7 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     chatbots: 5,
     messagesPerMonth: 25000,
     leadCapture: true,
+    advancedLeadTools: false,
     conversationHistory: true,
     visitorTracking: true,
     templates: true,
@@ -200,6 +205,7 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     chatbots: 50,
     messagesPerMonth: 100000,
     leadCapture: true,
+    advancedLeadTools: true,
     conversationHistory: true,
     visitorTracking: true,
     templates: true,
@@ -217,6 +223,7 @@ export const PLANS: Record<PlanId, PlanConfig> = {
       "100,000 messages/mo",
       "Visual template builder",
       "Multi-client workspaces",
+      "Advanced lead CRM & pipeline",
       "White-label-ready widgets",
       "Priority support — 4 business hour email SLA",
     ],
@@ -233,6 +240,7 @@ export const DEMO_PLAN: PlanConfig = {
   chatbots: Number.POSITIVE_INFINITY,
   messagesPerMonth: Number.POSITIVE_INFINITY,
   leadCapture: true,
+  advancedLeadTools: true,
   conversationHistory: true,
   visitorTracking: true,
   templates: true,
@@ -307,6 +315,18 @@ export function canAccessFeature(
 
 export function getPlanSupportTier(context: PlanContext | PlanId): SupportTier {
   return resolvePlan(context).supportTier;
+}
+
+export function getPlanTier(planId: PlanId): number {
+  return PLAN_ORDER.indexOf(planId);
+}
+
+export function isPlanUpgrade(from: PlanId, to: PlanId): boolean {
+  return getPlanTier(to) > getPlanTier(from);
+}
+
+export function isPlanDowngrade(from: PlanId, to: PlanId): boolean {
+  return getPlanTier(to) < getPlanTier(from);
 }
 
 export function getStripePriceEnvKey(planId: PaidPlanId): string {

@@ -22,12 +22,29 @@ export const leadRequestSchema = z.object({
   metadata: z.record(z.string(), z.string()).optional(),
 });
 
+export const leadStatusSchema = z.enum([
+  "new",
+  "contacted",
+  "qualified",
+  "won",
+  "lost",
+]);
+
 export const leadUpdateSchema = z.object({
   name: z.string().min(1).max(200),
   email: z.string().email(),
   phone: z.string().max(50).nullable().optional(),
   message: z.string().max(2000).nullable().optional(),
 });
+
+export const leadAgencyUpdateSchema = z
+  .object({
+    status: leadStatusSchema.optional(),
+    notes: z.string().max(5000).nullable().optional(),
+  })
+  .refine((value) => value.status !== undefined || value.notes !== undefined, {
+    message: "Provide status or notes to update",
+  });
 
 export const preChatFormFieldSchema = z.object({
   id: z.string().min(1).max(100),
