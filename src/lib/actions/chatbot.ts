@@ -7,6 +7,9 @@ import { getProfile } from "@/lib/supabase/server";
 import { canCreateChatbot } from "@/services/usage";
 import { planContextFromProfile, resolvePlan } from "@/lib/plans";
 import { normalizePreChatFields } from "@/lib/pre-chat-form";
+import type { VisitorTrackingConfig } from "@/lib/visitor-tracking";
+import { normalizeVisitorTrackingConfig } from "@/lib/visitor-tracking";
+import { DEFAULT_WIDGET_THEME } from "@/lib/widget-theme";
 import type {
   ChatbotGoal,
   BotTone,
@@ -87,20 +90,37 @@ export async function updateChatbotWidgetStyling(
     primary_color: string;
     avatar_text: string;
     position: WidgetPosition;
+    widget_user_bubble_color?: string | null;
+    widget_panel_background?: string;
+    widget_messages_background?: string;
   }
 ) {
+  const profile = await getProfile();
+  if (!profile) throw new Error("Unauthorized");
+
+  const plan = resolvePlan(planContextFromProfile(profile));
+  const stylingAllowed = plan.widgetCustomization;
+
+  const update: Record<string, unknown> = {
+    welcome_message: data.welcome_message,
+    placeholder_text: data.placeholder_text,
+    updated_at: new Date().toISOString(),
+  };
+
+  if (stylingAllowed) {
+    update.primary_color = data.primary_color;
+    update.avatar_text = data.avatar_text;
+    update.position = data.position;
+    update.widget_user_bubble_color = data.widget_user_bubble_color?.trim() || null;
+    update.widget_panel_background =
+      data.widget_panel_background?.trim() || DEFAULT_WIDGET_THEME.widget_panel_background;
+    update.widget_messages_background =
+      data.widget_messages_background?.trim() ||
+      DEFAULT_WIDGET_THEME.widget_messages_background;
+  }
+
   const supabase = await createClient();
-  const { error } = await supabase
-    .from("chatbots")
-    .update({
-      welcome_message: data.welcome_message,
-      placeholder_text: data.placeholder_text,
-      primary_color: data.primary_color,
-      avatar_text: data.avatar_text,
-      position: data.position,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", id);
+  const { error } = await supabase.from("chatbots").update(update).eq("id", id);
   if (error) throw new Error(error.message);
   revalidatePath(`/dashboard/chatbots/${id}/builder`);
   revalidatePath(`/dashboard/chatbots/${id}`);
@@ -171,7 +191,36 @@ function revalidateGrowthPaths(chatbotId: string) {
   revalidatePath(`/dashboard/chatbots/${chatbotId}/builder/growth/pre-chat`);
   revalidatePath(`/dashboard/chatbots/${chatbotId}/builder/growth/in-chat`);
   revalidatePath(`/dashboard/chatbots/${chatbotId}/builder/growth/branding`);
+  revalidatePath(`/dashboard/chatbots/${chatbotId}/builder/growth/tracking`);
   revalidatePath(`/dashboard/chatbots/${chatbotId}`);
+}
+
+export async function saveVisitorTrackingSettings(
+  id: string,
+  data: {
+    enabled: boolean;
+    config: VisitorTrackingConfig;
+  }
+) {
+  const profile = await getProfile();
+  if (!profile) throw new Error("Unauthorized");
+
+  const plan = resolvePlan(planContextFromProfile(profile));
+  if (!plan.visitorTracking) {
+    throw new Error("Upgrade to Pro to use digital user tracking");
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("chatbots")
+    .update({
+      visitor_tracking_enabled: data.enabled,
+      visitor_tracking_config: normalizeVisitorTrackingConfig(data.config),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id);
+  if (error) throw new Error(error.message);
+  revalidateGrowthPaths(id);
 }
 
 export async function updateChatbotAppearance(
@@ -230,6 +279,12 @@ export async function updateChatbotBehavior(
   data: {
     tone: BotTone;
     fallback_message: string;
+    active_hours_enabled: boolean;
+    active_hours_timezone: string;
+    active_hours_start: string;
+    active_hours_end: string;
+    active_hours_days: number[];
+    outside_hours_message: string;
   }
 ) {
   const supabase = await createClient();
@@ -238,6 +293,12 @@ export async function updateChatbotBehavior(
     .update({
       tone: data.tone,
       fallback_message: data.fallback_message,
+      active_hours_enabled: data.active_hours_enabled,
+      active_hours_timezone: data.active_hours_timezone,
+      active_hours_start: data.active_hours_start,
+      active_hours_end: data.active_hours_end,
+      active_hours_days: data.active_hours_days,
+      outside_hours_message: data.outside_hours_message,
       updated_at: new Date().toISOString(),
     })
     .eq("id", id);
@@ -254,6 +315,19 @@ export async function publishChatbot(id: string) {
     .eq("id", id);
   if (error) throw new Error(error.message);
   revalidatePath(`/dashboard/chatbots/${id}`);
+  revalidatePath("/dashboard/chatbots");
+}
+
+export async function unpublishChatbot(id: string) {
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("chatbots")
+    .update({ status: "draft", updated_at: new Date().toISOString() })
+    .eq("id", id);
+  if (error) throw new Error(error.message);
+  revalidatePath(`/dashboard/chatbots/${id}`);
+  revalidatePath(`/dashboard/chatbots/${id}/builder`);
+  revalidatePath(`/dashboard/chatbots/${id}/embed`);
   revalidatePath("/dashboard/chatbots");
 }
 

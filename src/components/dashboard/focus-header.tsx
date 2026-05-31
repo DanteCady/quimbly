@@ -47,6 +47,7 @@ function getFocusMeta(pathname: string) {
       "pre-chat": "Pre-chat form",
       "in-chat": "In-chat fallback",
       branding: "Widget branding",
+      tracking: "Digital user tracking",
     };
     return {
       title: titles[growthMatch[2]] ?? "Growth feature",

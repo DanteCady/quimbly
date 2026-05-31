@@ -1,3 +1,5 @@
+import type { VisitorTrackingConfig } from "@/lib/visitor-tracking";
+
 export type PlanId = "free" | "starter" | "pro" | "creator" | "agency";
 
 export type ChatbotStatus = "draft" | "live";
@@ -60,6 +62,9 @@ export interface Chatbot {
   avatar_text: string;
   logo_url: string | null;
   position: WidgetPosition;
+  widget_user_bubble_color: string | null;
+  widget_panel_background: string;
+  widget_messages_background: string;
   tone: BotTone;
   fallback_message: string;
   lead_capture_enabled: boolean;
@@ -72,6 +77,14 @@ export interface Chatbot {
   status: ChatbotStatus;
   is_template_based: boolean;
   allowed_domains: string[] | null;
+  active_hours_enabled: boolean;
+  active_hours_timezone: string;
+  active_hours_start: string;
+  active_hours_end: string;
+  active_hours_days: number[];
+  outside_hours_message: string;
+  visitor_tracking_enabled: boolean;
+  visitor_tracking_config: VisitorTrackingConfig;
   created_at: string;
   updated_at: string;
 }

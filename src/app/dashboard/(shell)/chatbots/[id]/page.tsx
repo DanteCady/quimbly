@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/card";
 import { ChatPreview } from "@/components/chatbot/chat-preview";
 import { CopyableId } from "@/components/dashboard/copyable-id";
+import { formatActiveHoursSummary, activeHoursFromChatbot } from "@/lib/active-hours";
 import type { Chatbot } from "@/types/database";
 
 export default async function ChatbotDetailPage({
@@ -127,6 +128,12 @@ export default async function ChatbotDetailPage({
             <div className="flex justify-between">
               <span className="text-muted-foreground">Tone</span>
               <span className="capitalize">{bot.tone.replace("_", " ")}</span>
+            </div>
+            <div className="flex justify-between gap-4">
+              <span className="text-muted-foreground">Active hours</span>
+              <span className="text-right">
+                {formatActiveHoursSummary(activeHoursFromChatbot(bot))}
+              </span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Created</span>

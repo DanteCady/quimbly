@@ -13,6 +13,7 @@ interface ChatbotLogoUploadProps {
   primaryColor: string;
   avatarText: string;
   onLogoChange: (logoUrl: string | null) => void;
+  disabled?: boolean;
 }
 
 function formatMaxSize() {
@@ -25,12 +26,14 @@ export function ChatbotLogoUpload({
   primaryColor,
   avatarText,
   onLogoChange,
+  disabled = false,
 }: ChatbotLogoUploadProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [pending, startTransition] = useTransition();
   const [previewUrl, setPreviewUrl] = useState<string | null>(logoUrl ?? null);
 
   function openPicker() {
+    if (disabled) return;
     inputRef.current?.click();
   }
 
@@ -102,26 +105,44 @@ export function ChatbotLogoUpload({
       <div>
         <Label>Widget logo</Label>
         <p className="text-sm text-muted-foreground">
-          Shown in the chat header and launcher. JPG, PNG, WebP, GIF, or SVG up
-          to {formatMaxSize()}.
+          Shown in the chat header and launcher with a chat badge on the bubble.
+          JPG, PNG, WebP, GIF, or SVG up to {formatMaxSize()}.
         </p>
       </div>
 
       <div className="flex flex-wrap items-center gap-4">
-        <div
-          className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-muted/30 text-sm font-bold text-white"
-          style={{ backgroundColor: previewUrl ? undefined : primaryColor }}
-        >
+        <div className="relative shrink-0">
+          <div
+            className="relative flex h-16 w-16 items-center justify-center overflow-hidden rounded-full p-0.5 text-sm font-bold text-white shadow-md"
+            style={{ backgroundColor: primaryColor }}
+          >
+            {previewUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={previewUrl}
+                alt="Chatbot logo"
+                className="h-full w-full rounded-full object-cover"
+              />
+            ) : (
+              <span
+                className="flex h-full w-full items-center justify-center rounded-full"
+                style={{ backgroundColor: primaryColor, color: "#fff" }}
+              >
+                {avatarText}
+              </span>
+            )}
+          </div>
           {previewUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={previewUrl}
-              alt="Chatbot logo"
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            avatarText
-          )}
+            <span
+              className="pointer-events-none absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white text-white shadow-sm"
+              style={{ backgroundColor: primaryColor }}
+              aria-hidden
+            >
+              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor">
+                <path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H8l-5 4V6a2 2 0 0 1 2-2z" />
+              </svg>
+            </span>
+          ) : null}
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -129,7 +150,7 @@ export function ChatbotLogoUpload({
             type="button"
             variant="outline"
             size="sm"
-            disabled={pending}
+            disabled={pending || disabled}
             onClick={openPicker}
           >
             {pending ? (
@@ -144,7 +165,7 @@ export function ChatbotLogoUpload({
               type="button"
               variant="ghost"
               size="sm"
-              disabled={pending}
+              disabled={pending || disabled}
               onClick={handleRemove}
             >
               <Trash2 className="mr-2 h-4 w-4" />

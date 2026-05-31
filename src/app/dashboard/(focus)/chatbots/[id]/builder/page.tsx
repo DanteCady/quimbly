@@ -80,8 +80,10 @@ export default async function ChatbotBuilderPage({
         <StepAppearance
           chatbot={bot}
           chatbotId={id}
+          widgetCustomizationAllowed={plan.widgetCustomization}
           leadCaptureAllowed={plan.leadCapture}
           removeBrandingAllowed={plan.removeBranding}
+          visitorTrackingAllowed={plan.visitorTracking}
         />
       )}
       {step === 4 && <StepBehavior chatbot={bot} chatbotId={id} />}

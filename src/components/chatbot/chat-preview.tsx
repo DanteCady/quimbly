@@ -10,6 +10,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { generateVisitorId } from "@/lib/utils";
+import {
+  DEFAULT_WIDGET_MESSAGES_BACKGROUND,
+  DEFAULT_WIDGET_PANEL_BACKGROUND,
+  DEFAULT_WIDGET_PRIMARY_COLOR,
+  resolveUserBubbleColor,
+} from "@/lib/widget-theme";
 
 interface Message {
   role: "user" | "assistant";
@@ -26,7 +32,11 @@ interface ChatPreviewProps {
     | "avatar_text"
     | "logo_url"
     | "business_name"
-  >;
+  > & {
+    user_bubble_color?: string;
+    panel_background?: string;
+    messages_background?: string;
+  };
 }
 
 function WidgetAvatar({
@@ -68,6 +78,16 @@ export function ChatPreview({ chatbot }: ChatPreviewProps) {
   const [conversationId, setConversationId] = useState<string>();
   const visitorId = useRef(generateVisitorId());
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  const primaryColor = chatbot.primary_color || DEFAULT_WIDGET_PRIMARY_COLOR;
+  const userBubbleColor = resolveUserBubbleColor(
+    primaryColor,
+    chatbot.user_bubble_color ?? null
+  );
+  const panelBackground =
+    chatbot.panel_background ?? DEFAULT_WIDGET_PANEL_BACKGROUND;
+  const messagesBackground =
+    chatbot.messages_background ?? DEFAULT_WIDGET_MESSAGES_BACKGROUND;
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
@@ -116,15 +136,18 @@ export function ChatPreview({ chatbot }: ChatPreviewProps) {
   }
 
   return (
-    <div className="flex h-[420px] flex-col overflow-hidden rounded-xl border bg-background shadow-sm">
+    <div
+      className="flex h-[420px] flex-col overflow-hidden rounded-xl border shadow-sm"
+      style={{ backgroundColor: panelBackground }}
+    >
       <div
         className="flex items-center gap-3 px-4 py-3 text-white"
-        style={{ backgroundColor: chatbot.primary_color }}
+        style={{ backgroundColor: primaryColor }}
       >
         <WidgetAvatar
           logoUrl={chatbot.logo_url}
           avatarText={chatbot.avatar_text}
-          primaryColor={chatbot.primary_color}
+          primaryColor={primaryColor}
           className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-white/20 text-sm font-bold text-white"
         />
         <div>
@@ -133,21 +156,50 @@ export function ChatPreview({ chatbot }: ChatPreviewProps) {
         </div>
       </div>
 
-      <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto p-4">
+      <div
+        ref={scrollRef}
+        className="flex-1 space-y-3 overflow-y-auto p-4"
+        style={{ backgroundColor: messagesBackground }}
+      >
         {messages.map((msg, i) => (
-          <ChatMessageBubble key={i} role={msg.role} content={msg.content} />
+          <ChatMessageBubble
+            key={i}
+            role={msg.role}
+            content={msg.content}
+            className={
+              msg.role === "user"
+                ? "border-0 text-white"
+                : "border border-border/60 bg-white"
+            }
+            style={
+              msg.role === "user"
+                ? { backgroundColor: userBubbleColor }
+                : undefined
+            }
+          />
         ))}
-        {loading && <ChatTypingIndicator />}
+        {loading && (
+          <ChatTypingIndicator className="border border-border/60 bg-white" />
+        )}
       </div>
 
-      <form onSubmit={handleSend} className="flex gap-2 border-t p-3">
+      <form
+        onSubmit={handleSend}
+        className="flex gap-2 border-t p-3"
+        style={{ backgroundColor: panelBackground }}
+      >
         <Input
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder={chatbot.placeholder_text}
           disabled={loading}
         />
-        <Button type="submit" size="icon" disabled={loading || !input.trim()}>
+        <Button
+          type="submit"
+          size="icon"
+          disabled={loading || !input.trim()}
+          style={{ backgroundColor: primaryColor }}
+        >
           <Send className="h-4 w-4" />
         </Button>
       </form>

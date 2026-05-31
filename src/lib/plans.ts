@@ -19,6 +19,7 @@ export interface PlanConfig {
   messagesPerMonth: number;
   leadCapture: boolean;
   conversationHistory: boolean;
+  visitorTracking: boolean;
   templates: boolean;
   licensing: boolean;
   removeBranding: boolean;
@@ -26,6 +27,7 @@ export interface PlanConfig {
   whiteLabel: boolean;
   prioritySupport: boolean;
   visualBuilder: boolean;
+  widgetCustomization: boolean;
   features: string[];
 }
 
@@ -41,6 +43,7 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     messagesPerMonth: 100,
     leadCapture: false,
     conversationHistory: false,
+    visitorTracking: false,
     templates: false,
     licensing: false,
     removeBranding: false,
@@ -48,6 +51,7 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     whiteLabel: false,
     prioritySupport: false,
     visualBuilder: false,
+    widgetCustomization: false,
     features: [
       "1 chatbot for your website",
       "100 messages/mo",
@@ -68,6 +72,7 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     messagesPerMonth: 1000,
     leadCapture: false,
     conversationHistory: false,
+    visitorTracking: false,
     templates: false,
     licensing: false,
     removeBranding: false,
@@ -75,10 +80,11 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     whiteLabel: false,
     prioritySupport: false,
     visualBuilder: false,
+    widgetCustomization: false,
     features: [
       "1 chatbot for your website",
       "1,000 messages/mo",
-      "Custom colors & welcome message",
+      "Custom welcome message",
       "Drag to reorder knowledge",
       "Domain allowlist",
       "Quimbly branding",
@@ -95,6 +101,7 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     messagesPerMonth: 5000,
     leadCapture: true,
     conversationHistory: true,
+    visitorTracking: true,
     templates: false,
     licensing: false,
     removeBranding: false,
@@ -102,6 +109,7 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     whiteLabel: false,
     prioritySupport: false,
     visualBuilder: false,
+    widgetCustomization: true,
     features: [
       "1 chatbot for your website",
       "5,000 messages/mo",
@@ -109,7 +117,8 @@ export const PLANS: Record<PlanId, PlanConfig> = {
       "Drag to reorder forms & knowledge",
       "AI website import",
       "Conversation history",
-      "Advanced customization",
+      "Digital user tracking",
+      "Custom bubble & form styling",
     ],
   },
   creator: {
@@ -123,6 +132,7 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     messagesPerMonth: 25000,
     leadCapture: true,
     conversationHistory: true,
+    visitorTracking: true,
     templates: true,
     licensing: true,
     removeBranding: true,
@@ -130,6 +140,7 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     whiteLabel: false,
     prioritySupport: false,
     visualBuilder: true,
+    widgetCustomization: true,
     features: [
       "5 chatbots for templates & niches",
       "25,000 messages/mo",
@@ -150,6 +161,7 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     messagesPerMonth: 100000,
     leadCapture: true,
     conversationHistory: true,
+    visitorTracking: true,
     templates: true,
     licensing: true,
     removeBranding: true,
@@ -157,6 +169,7 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     whiteLabel: true,
     prioritySupport: true,
     visualBuilder: true,
+    widgetCustomization: true,
     features: [
       "50 chatbots across clients",
       "100,000 messages/mo",
@@ -179,6 +192,7 @@ export const DEMO_PLAN: PlanConfig = {
   messagesPerMonth: Number.POSITIVE_INFINITY,
   leadCapture: true,
   conversationHistory: true,
+  visitorTracking: true,
   templates: true,
   licensing: true,
   removeBranding: true,
@@ -186,6 +200,7 @@ export const DEMO_PLAN: PlanConfig = {
   whiteLabel: true,
   prioritySupport: true,
   visualBuilder: true,
+  widgetCustomization: true,
   features: [
     "Unlimited chatbots & messages",
     "All Pro, Creator, and Agency features",

@@ -51,6 +51,7 @@ export async function POST(request: Request) {
       conversationId: data.conversationId ?? undefined,
       mode: data.mode === "demo" ? "demo" : "widget",
       origin,
+      metadata: data.metadata,
     });
 
     return withCors(

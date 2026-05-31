@@ -18,6 +18,7 @@ export const leadRequestSchema = z.object({
   conversationId: z.string().uuid().nullish(),
   source: z.enum(["widget", "pre_chat_gate"]).optional(),
   fields: z.record(z.string(), z.string()).optional(),
+  metadata: z.record(z.string(), z.string()).optional(),
 });
 
 export const preChatFormFieldSchema = z.object({
@@ -50,6 +51,19 @@ export const chatbotAppearanceSchema = z.object({
   primary_color: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
   avatar_text: z.string().min(1).max(3),
   position: z.enum(["bottom-right", "bottom-left"]),
+  widget_user_bubble_color: z
+    .string()
+    .regex(/^#[0-9A-Fa-f]{6}$/)
+    .nullable()
+    .optional(),
+  widget_panel_background: z
+    .string()
+    .regex(/^#[0-9A-Fa-f]{6}$/)
+    .optional(),
+  widget_messages_background: z
+    .string()
+    .regex(/^#[0-9A-Fa-f]{6}$/)
+    .optional(),
 });
 
 export const chatbotBehaviorSchema = z.object({
@@ -61,6 +75,12 @@ export const chatbotBehaviorSchema = z.object({
     "sales_focused",
   ]),
   fallback_message: z.string().min(1).max(500),
+  active_hours_enabled: z.boolean(),
+  active_hours_timezone: z.string().min(1).max(100),
+  active_hours_start: z.string().regex(/^\d{2}:\d{2}$/),
+  active_hours_end: z.string().regex(/^\d{2}:\d{2}$/),
+  active_hours_days: z.array(z.number().int().min(0).max(6)).min(1).max(7),
+  outside_hours_message: z.string().min(1).max(500),
   lead_capture_enabled: z.boolean(),
   lead_capture_prompt: z.string().max(500).optional(),
   pre_chat_gate_enabled: z.boolean(),

@@ -4,8 +4,9 @@ import { useState, useTransition } from "react";
 import type { Chatbot } from "@/types/database";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bot, Code, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { Bot, Code, EyeOff, MoreHorizontal, Pencil, Rocket, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { publishChatbot, unpublishChatbot } from "@/lib/actions/chatbot";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -40,6 +41,7 @@ interface ChatbotCardProps {
 export function ChatbotCard({ chatbot }: ChatbotCardProps) {
   const router = useRouter();
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [unpublishOpen, setUnpublishOpen] = useState(false);
   const [pending, startTransition] = useTransition();
 
   function handleDelete() {
@@ -63,6 +65,35 @@ export function ChatbotCard({ chatbot }: ChatbotCardProps) {
       } catch (error) {
         toast.error(
           error instanceof Error ? error.message : "Failed to delete chatbot"
+        );
+      }
+    });
+  }
+
+  function handleUnpublish() {
+    startTransition(async () => {
+      try {
+        await unpublishChatbot(chatbot.id);
+        toast.success(`${chatbot.name} unpublished`);
+        setUnpublishOpen(false);
+        router.refresh();
+      } catch (error) {
+        toast.error(
+          error instanceof Error ? error.message : "Failed to unpublish chatbot"
+        );
+      }
+    });
+  }
+
+  function handlePublish() {
+    startTransition(async () => {
+      try {
+        await publishChatbot(chatbot.id);
+        toast.success(`${chatbot.name} is now live`);
+        router.refresh();
+      } catch (error) {
+        toast.error(
+          error instanceof Error ? error.message : "Failed to publish chatbot"
         );
       }
     });
@@ -110,6 +141,28 @@ export function ChatbotCard({ chatbot }: ChatbotCardProps) {
                     Embed
                   </Link>
                 </DropdownMenuItem>
+                {chatbot.status === "live" ? (
+                  <DropdownMenuItem
+                    onSelect={(event) => {
+                      event.preventDefault();
+                      setUnpublishOpen(true);
+                    }}
+                  >
+                    <EyeOff className="mr-2 h-4 w-4" />
+                    Unpublish
+                  </DropdownMenuItem>
+                ) : (
+                  <DropdownMenuItem
+                    disabled={pending}
+                    onSelect={(event) => {
+                      event.preventDefault();
+                      handlePublish();
+                    }}
+                  >
+                    <Rocket className="mr-2 h-4 w-4" />
+                    {pending ? "Publishing..." : "Publish"}
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   className="text-destructive focus:text-destructive"
@@ -139,6 +192,24 @@ export function ChatbotCard({ chatbot }: ChatbotCardProps) {
           </Button>
         </CardContent>
       </Card>
+
+      <AlertDialog open={unpublishOpen} onOpenChange={setUnpublishOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Unpublish {chatbot.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The widget will stop appearing on embedded sites until you publish
+              again. Dashboard preview and editing are not affected.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+            <Button disabled={pending} onClick={handleUnpublish}>
+              {pending ? "Unpublishing..." : "Unpublish chatbot"}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <AlertDialogContent>

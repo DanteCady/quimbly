@@ -7,12 +7,14 @@ interface ChatMessageBubbleProps {
   role: "user" | "assistant";
   content: string;
   className?: string;
+  style?: React.CSSProperties;
 }
 
 export function ChatMessageBubble({
   role,
   content,
   className,
+  style,
 }: ChatMessageBubbleProps) {
   const isUser = role === "user";
 
@@ -25,6 +27,7 @@ export function ChatMessageBubble({
           : "bg-muted chat-message-formatted",
         className
       )}
+      style={style}
     >
       {isUser ? (
         content

@@ -7,6 +7,7 @@ import {
   validateChatbotLogoFile,
 } from "@/lib/chatbot-logo";
 import { logger } from "@/lib/logger";
+import { planContextFromProfile, resolvePlan } from "@/lib/plans";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -28,6 +29,33 @@ async function getOwnedChatbot(
   return data;
 }
 
+async function requireWidgetCustomization(
+  auth: Awaited<ReturnType<typeof requireAuth>>
+) {
+  if (auth.response) return auth.response;
+
+  const { data: profile } = await auth.supabase
+    .from("profiles")
+    .select("plan, email")
+    .eq("id", auth.user!.id)
+    .single();
+
+  const plan = resolvePlan(
+    profile
+      ? planContextFromProfile({
+          plan: profile.plan,
+          email: profile.email,
+        })
+      : { plan: "free", email: null }
+  );
+
+  if (!plan.widgetCustomization) {
+    return jsonError("Upgrade to Pro to customize your widget logo", 403);
+  }
+
+  return null;
+}
+
 function publicLogoUrl(supabase: Awaited<ReturnType<typeof requireAuth>>["supabase"], path: string) {
   const { data } = supabase.storage.from(CHATBOT_LOGO_BUCKET).getPublicUrl(path);
   return data.publicUrl;
@@ -37,6 +65,9 @@ export async function POST(request: Request, { params }: RouteParams) {
   try {
     const auth = await requireAuth();
     if (auth.response) return auth.response;
+
+    const planError = await requireWidgetCustomization(auth);
+    if (planError) return planError;
 
     const { id } = await params;
     const chatbot = await getOwnedChatbot(id, auth.user!.id, auth.supabase);
@@ -105,6 +136,9 @@ export async function DELETE(_request: Request, { params }: RouteParams) {
   try {
     const auth = await requireAuth();
     if (auth.response) return auth.response;
+
+    const planError = await requireWidgetCustomization(auth);
+    if (planError) return planError;
 
     const { id } = await params;
     const chatbot = await getOwnedChatbot(id, auth.user!.id, auth.supabase);

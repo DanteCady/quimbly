@@ -9,6 +9,7 @@ import {
 import { leadRequestSchema } from "@/lib/validations";
 import { logger } from "@/lib/logger";
 import { mapPreChatSubmission, normalizePreChatFields } from "@/lib/pre-chat-form";
+import { activeHoursFromChatbot, isWithinActiveHours } from "@/lib/active-hours";
 import { planContextFromProfile } from "@/lib/plans";
 import { enforceLeadCaptureAccess } from "@/services/plan-enforcement";
 import { notifyLeadCaptured } from "@/services/email";
@@ -28,7 +29,7 @@ export async function POST(request: Request) {
     const { data: chatbot, error: chatbotError } = await supabase
       .from("chatbots")
       .select(
-        "id, user_id, name, status, lead_capture_enabled, pre_chat_gate_enabled, pre_chat_gate_fields, escalation_email"
+        "id, user_id, name, status, lead_capture_enabled, pre_chat_gate_enabled, pre_chat_gate_fields, escalation_email, outside_hours_message, active_hours_enabled, active_hours_timezone, active_hours_start, active_hours_end, active_hours_days"
       )
       .eq("id", data!.chatbotId)
       .single();
@@ -41,6 +42,16 @@ export async function POST(request: Request) {
       return withWidgetCors(
         jsonError(
           "Chatbot is not published yet. Publish it from the dashboard to activate the widget.",
+          403
+        )
+      );
+    }
+
+    if (!isWithinActiveHours(activeHoursFromChatbot(chatbot))) {
+      return withWidgetCors(
+        jsonError(
+          chatbot.outside_hours_message ||
+            "Live chat is unavailable outside active hours.",
           403
         )
       );
@@ -110,6 +121,10 @@ export async function POST(request: Request) {
       if (!name || !email) {
         return withWidgetCors(jsonError("Name and email are required", 400));
       }
+    }
+
+    if (data!.metadata) {
+      metadata = { ...data!.metadata, ...metadata };
     }
 
     const { data: lead, error: insertError } = await supabase

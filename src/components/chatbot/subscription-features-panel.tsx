@@ -7,7 +7,9 @@ import { ChevronRight } from "lucide-react";
 import {
   saveInChatLeadCaptureSettings,
   savePreChatGateSettings,
+  saveVisitorTrackingSettings,
 } from "@/lib/actions/chatbot";
+import { DEFAULT_VISITOR_TRACKING_CONFIG } from "@/lib/visitor-tracking";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -18,8 +20,10 @@ interface SubscriptionFeaturesPanelProps {
   chatbotId: string;
   leadCaptureAllowed: boolean;
   removeBrandingAllowed: boolean;
+  visitorTrackingAllowed: boolean;
   preChatEnabled: boolean;
   inChatEnabled: boolean;
+  visitorTrackingEnabled: boolean;
 }
 
 function UpgradeBadge({ plan }: { plan: "Pro" | "Creator" }) {
@@ -101,8 +105,10 @@ export function SubscriptionFeaturesPanel({
   chatbotId,
   leadCaptureAllowed,
   removeBrandingAllowed,
+  visitorTrackingAllowed,
   preChatEnabled,
   inChatEnabled,
+  visitorTrackingEnabled,
 }: SubscriptionFeaturesPanelProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -159,6 +165,28 @@ export function SubscriptionFeaturesPanel({
     router.push(`/dashboard/chatbots/${chatbotId}/builder/growth/branding`);
   }
 
+  function handleTrackingToggle(checked: boolean) {
+    if (!visitorTrackingAllowed || pending) return;
+
+    if (checked) {
+      router.push(`/dashboard/chatbots/${chatbotId}/builder/growth/tracking`);
+      return;
+    }
+
+    startTransition(async () => {
+      try {
+        await saveVisitorTrackingSettings(chatbotId, {
+          enabled: false,
+          config: DEFAULT_VISITOR_TRACKING_CONFIG,
+        });
+        toast.success("Digital user tracking turned off");
+        router.refresh();
+      } catch {
+        toast.error("Failed to update digital user tracking");
+      }
+    });
+  }
+
   return (
     <div className="space-y-6">
       <div className="space-y-4 rounded-xl border p-4">
@@ -205,6 +233,41 @@ export function SubscriptionFeaturesPanel({
         </div>
 
         {!leadCaptureAllowed ? (
+          <Button asChild size="sm" variant="outline">
+            <Link href="/dashboard/billing">Compare plans</Link>
+          </Button>
+        ) : null}
+      </div>
+
+      <div className="space-y-4 rounded-xl border p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-semibold">Digital user tracking</h3>
+            <p className="text-sm text-muted-foreground">
+              Identify visitors, capture page context, and sync events with
+              analytics.
+            </p>
+          </div>
+          {!visitorTrackingAllowed ? <UpgradeBadge plan="Pro" /> : null}
+        </div>
+
+        <div className="overflow-hidden rounded-lg border">
+          <FeatureRow
+            id="visitor_tracking"
+            title="Visitor tracking configuration"
+            description="Pass logged-in user IDs, page context, time-on-page prompts, and widget events to your stack."
+            checked={visitorTrackingAllowed && visitorTrackingEnabled}
+            disabled={!visitorTrackingAllowed || pending}
+            configureHref={
+              visitorTrackingAllowed
+                ? `/dashboard/chatbots/${chatbotId}/builder/growth/tracking`
+                : undefined
+            }
+            onToggle={handleTrackingToggle}
+          />
+        </div>
+
+        {!visitorTrackingAllowed ? (
           <Button asChild size="sm" variant="outline">
             <Link href="/dashboard/billing">Compare plans</Link>
           </Button>
