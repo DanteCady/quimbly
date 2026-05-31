@@ -1,5 +1,6 @@
-import { createServiceClient } from "@/lib/supabase/admin";
+import { ensureProfileForUser } from "@/lib/auth/hooks";
 import { getAuthUser } from "@/lib/auth/session";
+import { createServiceClient } from "@/lib/supabase/admin";
 
 /** Server-side Supabase client (service role). Auth is enforced in app code via Better Auth. */
 export async function createClient() {
@@ -19,7 +20,21 @@ export async function getProfile() {
     .from("profiles")
     .select("*")
     .eq("id", user.id)
+    .maybeSingle();
+
+  if (data) return data;
+
+  await ensureProfileForUser({
+    id: user.id,
+    email: user.email,
+    name: user.name,
+  });
+
+  const { data: created } = await supabase
+    .from("profiles")
+    .select("*")
+    .eq("id", user.id)
     .single();
 
-  return data;
+  return created;
 }

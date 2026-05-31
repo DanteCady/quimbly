@@ -385,6 +385,8 @@ async function sanitizePublicConfig(
     Object.assign(config, defaults);
   }
 
+  config.show_quimbly_branding = !plan.removeBranding;
+
   const theme = publicWidgetThemeFromChatbot(config);
   config.primary_color = theme.primary_color;
   config.avatar_text = theme.avatar_text;

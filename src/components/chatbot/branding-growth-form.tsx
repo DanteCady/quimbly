@@ -27,7 +27,7 @@ export function BrandingGrowthForm({ chatbotId }: BrandingGrowthFormProps) {
     <GrowthFeatureShell
       chatbotId={chatbotId}
       title="Widget branding"
-      description='Your Creator plan hides "Powered by Quimbly" on the embedded widget.'
+      description='Your Creator plan hides "Powered by Quimbly" on the embedded widget. Republish or hard-refresh any page with the embed to pick up the change.'
     >
       <div className="space-y-4 rounded-lg border bg-muted/10 p-4 text-sm text-muted-foreground">
         <p>

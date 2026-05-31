@@ -10,20 +10,21 @@ import { cn } from "@/lib/utils";
 interface AuthAltSignInProps {
   redirectTo: string;
   googleEnabled: boolean;
+  /** Reserved for one-time code sign-in when re-enabled. */
   mode?: "sign-in" | "sign-up";
 }
 
 export function AuthAltSignIn({
   redirectTo,
   googleEnabled,
-  mode = "sign-in",
+  // mode = "sign-in",
 }: AuthAltSignInProps) {
   const [email, setEmail] = useState("");
-  const [otp, setOtp] = useState("");
+  // const [otp, setOtp] = useState("");
   const [pending, setPending] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [otpSent, setOtpSent] = useState(false);
+  // const [otpSent, setOtpSent] = useState(false);
 
   async function signInWithGoogle() {
     setError(null);
@@ -56,45 +57,45 @@ export function AuthAltSignIn({
     setPending(null);
   }
 
-  async function sendEmailOtp() {
-    if (!email.trim()) {
-      setError("Enter your email first.");
-      return;
-    }
-    setError(null);
-    setMessage(null);
-    setPending("otp-send");
-    const { error: authError } = await authClient.emailOtp.sendVerificationOtp({
-      email: email.trim(),
-      type: mode === "sign-up" ? "email-verification" : "sign-in",
-    });
-    if (authError) {
-      setError(authError.message ?? "Could not send verification code.");
-    } else {
-      setOtpSent(true);
-      setMessage("Enter the code we sent to your email.");
-    }
-    setPending(null);
-  }
+  // async function sendEmailOtp() {
+  //   if (!email.trim()) {
+  //     setError("Enter your email first.");
+  //     return;
+  //   }
+  //   setError(null);
+  //   setMessage(null);
+  //   setPending("otp-send");
+  //   const { error: authError } = await authClient.emailOtp.sendVerificationOtp({
+  //     email: email.trim(),
+  //     type: mode === "sign-up" ? "email-verification" : "sign-in",
+  //   });
+  //   if (authError) {
+  //     setError(authError.message ?? "Could not send verification code.");
+  //   } else {
+  //     setOtpSent(true);
+  //     setMessage("Enter the code we sent to your email.");
+  //   }
+  //   setPending(null);
+  // }
 
-  async function verifyEmailOtp() {
-    if (!email.trim() || !otp.trim()) {
-      setError("Enter your email and verification code.");
-      return;
-    }
-    setError(null);
-    setPending("otp-verify");
-    const { error: authError } = await authClient.signIn.emailOtp({
-      email: email.trim(),
-      otp: otp.trim(),
-    });
-    if (authError) {
-      setError(authError.message ?? "Invalid or expired code.");
-      setPending(null);
-      return;
-    }
-    window.location.href = redirectTo;
-  }
+  // async function verifyEmailOtp() {
+  //   if (!email.trim() || !otp.trim()) {
+  //     setError("Enter your email and verification code.");
+  //     return;
+  //   }
+  //   setError(null);
+  //   setPending("otp-verify");
+  //   const { error: authError } = await authClient.signIn.emailOtp({
+  //     email: email.trim(),
+  //     otp: otp.trim(),
+  //   });
+  //   if (authError) {
+  //     setError(authError.message ?? "Invalid or expired code.");
+  //     setPending(null);
+  //     return;
+  //   }
+  //   window.location.href = redirectTo;
+  // }
 
   return (
     <div className="space-y-4">
@@ -122,7 +123,7 @@ export function AuthAltSignIn({
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="alt-email">Email for passwordless sign-in</Label>
+        <Label htmlFor="alt-email">Email for magic link</Label>
         <Input
           id="alt-email"
           type="email"
@@ -134,24 +135,25 @@ export function AuthAltSignIn({
         />
       </div>
 
-      <div className="grid gap-2 sm:grid-cols-2">
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={pending !== null}
-          onClick={sendMagicLink}
-        >
-          {pending === "magic" ? "Sending…" : "Email magic link"}
-        </Button>
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={pending !== null}
-          onClick={sendEmailOtp}
-        >
-          {pending === "otp-send" ? "Sending…" : "Email one-time code"}
-        </Button>
-      </div>
+      <Button
+        type="button"
+        variant="secondary"
+        className="w-full"
+        disabled={pending !== null}
+        onClick={sendMagicLink}
+      >
+        {pending === "magic" ? "Sending…" : "Email magic link"}
+      </Button>
+
+      {/* One-time code — disabled for now; re-enable when we want OTP sign-in.
+      <Button
+        type="button"
+        variant="secondary"
+        disabled={pending !== null}
+        onClick={sendEmailOtp}
+      >
+        {pending === "otp-send" ? "Sending…" : "Email one-time code"}
+      </Button>
 
       {otpSent && (
         <div className="space-y-2">
@@ -175,6 +177,7 @@ export function AuthAltSignIn({
           </Button>
         </div>
       )}
+      */}
 
       {message && (
         <p className="text-sm text-muted-foreground" role="status">
@@ -182,10 +185,7 @@ export function AuthAltSignIn({
         </p>
       )}
       {error && (
-        <p
-          className={cn("text-sm text-destructive")}
-          role="alert"
-        >
+        <p className={cn("text-sm text-destructive")} role="alert">
           {error}
         </p>
       )}

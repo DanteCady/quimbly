@@ -16,6 +16,13 @@ export const auth = betterAuth({
   secret: getBetterAuthSecret(),
   trustedOrigins: [getBetterAuthUrl()],
   database: getAuthDbPool(),
+  advanced: {
+    database: {
+      // Use a function (not "uuid") so IDs are generated in JS. The string "uuid"
+      // mode skips JS generation on Postgres and our session.id text column has no default.
+      generateId: () => crypto.randomUUID(),
+    },
+  },
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,

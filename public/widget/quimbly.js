@@ -787,6 +787,8 @@
   }
 
   function appendBranding() {
+    if (config && config.show_quimbly_branding === false) return;
+
     var branding = document.createElement("div");
     branding.className = "quimbly-branding";
     branding.innerHTML =

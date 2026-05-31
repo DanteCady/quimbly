@@ -166,11 +166,6 @@ export function SubscriptionFeaturesPanel({
     });
   }
 
-  function handleBrandingOpen() {
-    if (!removeBrandingAllowed || pending) return;
-    router.push(`/dashboard/chatbots/${chatbotId}/builder/growth/branding`);
-  }
-
   function handleTrackingToggle(checked: boolean) {
     if (!visitorTrackingAllowed || pending) return;
 
@@ -353,19 +348,16 @@ export function SubscriptionFeaturesPanel({
             title="Remove Quimbly branding"
             description={
               removeBrandingAllowed
-                ? "Included on your plan — view details."
+                ? "Powered by Quimbly is hidden on your published embed."
                 : "Show a clean widget without Quimbly attribution."
             }
             checked={removeBrandingAllowed}
-            disabled={!removeBrandingAllowed || pending}
+            disabled
             configureHref={
               removeBrandingAllowed
                 ? `/dashboard/chatbots/${chatbotId}/builder/growth/branding`
                 : undefined
             }
-            onToggle={(checked) => {
-              if (checked) handleBrandingOpen();
-            }}
           />
         </div>
       </div>
